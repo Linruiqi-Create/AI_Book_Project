@@ -23,7 +23,7 @@ function edgeMesh(){
   const g=new T.BufferGeometry(),idx=[];
   g.setAttribute('position',new T.BufferAttribute(new Float32Array(rim.length*6),3));
   for(let i=0;i<rim.length-1;i++){const k=2*i;idx.push(k,k+1,k+2,k+2,k+1,k+3)}g.setIndex(idx);
-  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xcfc9bc,side:T.DoubleSide}));m.frustumCulled=false;
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xd2cabe,side:T.DoubleSide}));m.frustumCulled=false;
   m.updateRim=(front,back)=>{
     const a=g.attributes.position;
     rim.forEach((k,i)=>{const j=k+U-2*(k%(U+1));a.setXYZ(2*i,front.getX(k),front.getY(k),front.getZ(k));a.setXYZ(2*i+1,back.getX(j),back.getY(j),back.getZ(j))});a.needsUpdate=true;
@@ -43,6 +43,10 @@ export class Book {
     const rim=new T.DirectionalLight(0xd9f2ff,.52);rim.position.set(5,1,2);scene.add(rim);
     this.floor=new T.Mesh(new T.PlaneGeometry(30,30),new T.ShadowMaterial({opacity:.23,transparent:true,depthWrite:false}));this.floor.receiveShadow=true;rig.add(this.floor);
     this.soft=makePlane(0x040608,.87);rig.add(this.soft);
+    // A translucent footprint stays on the vacant destination during the exchange.
+    this.target=new T.Mesh(new T.PlaneGeometry(1.22,1.725),new T.MeshBasicMaterial({color:0x71dec1,transparent:true,opacity:.22,depthWrite:false}));
+    const outline=new T.LineSegments(new T.EdgesGeometry(this.target.geometry),new T.LineDashedMaterial({color:0x8ef3d5,dashSize:.1,gapSize:.055}));
+    outline.computeLineDistances();this.target.add(outline);rig.add(this.target);
     this.cache=new Map();this.pages=[];this.rims=[];this.tweens={};
     this.s={turn:0,open:0,fix:0,zoom:1,rx:0,ry:0,rz:0,size:1,intro:1};this.dirty=false;
     this.bind();new ResizeObserver(()=>this.resize()).observe(canvas);this.resize();
@@ -72,7 +76,7 @@ export class Book {
       const m=new T.Mesh(g,new T.MeshStandardMaterial({map:this.texture(side),roughness:.94,metalness:0,vertexColors:true}));
       m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.userData=side;
       m.flag=document.createElement('div');this.labels.append(m.flag);this.rig.add(m);this.pages.push(m);
-      if(side.slot%2===0){const edge=edgeMesh();this.rig.add(edge);this.rims.push(edge)}
+      if(side.slot%2===0){const edge=edgeMesh();edge.material.color.setHex([0xb7ad99,0xf0e8d7,0xdbd2c1,0xe7dece][this.rims.length%4]);this.rig.add(edge);this.rims.push(edge)}
     }
     this.s.turn=0;this.s.fix=0;this.s.open=0;this.s.intro=1;this.select(1);this.reset(true);this.draw();
   }
@@ -104,14 +108,20 @@ export class Book {
     const arrival=animated?smooth((time-.72)/3.93):1;
     const tx=mix(-W/2,W/2,smooth(turn)*.5+smooth(turn-leaves+1)*.5);
     const rig=this.rig;
-    rig.rotation.set(mix(-.54,-.115,op)+s.rx-.38*(1-arrival),mix(-.24,-.024,op)+s.ry+.49*(1-arrival),mix(.26,.008,op)+s.rz-.215*bookOpen*(1-op)-.49*(1-arrival),'XYZ');
+    rig.rotation.set(mix(-.49,-.21,op)+s.rx-.38*(1-arrival),mix(-.34,-.048,op)+s.ry+.49*(1-arrival),mix(.195,.008,op)+s.rz-.215*bookOpen*(1-op)-.49*(1-arrival),'XYZ');
     const span=mix(4.35,6.65,bookOpen);
-    const scale=mix(Math.min(this.available/span,1.06)*s.size*(.82+.18*arrival),Math.min(1,this.available/6.05),op)*s.zoom;
-    rig.scale.setScalar(scale);rig.position.y=mix(this.mobile?.32:.30,.36,op)-.27*(1-arrival);
-    this.floor.position.z=-.08-op*.22;this.floor.material.opacity=mix(.22,.38,op);
-    this.soft.position.set(.09,-.14,-.058);this.soft.scale.set(W*1.39*(1+bookOpen),H*1.37,1);this.soft.material.opacity=(1-op)*.91*smooth(time/1.12);
+    const scale=mix(Math.min(this.available/span,1.038)*s.size*(.82+.18*arrival),Math.min(this.mobile?.90:.945,this.available/6.05),op)*s.zoom;
+    const fanFit=1-.13*Math.pow(Math.sin(PI*op),2);
+    rig.scale.setScalar(scale*fanFit);rig.position.y=mix(this.mobile?.42:.45,.38,op)-.27*(1-arrival);
+    this.floor.position.z=-.055-op*.22;this.floor.material.opacity=mix(.22,.38,op);
+    this.soft.position.set(.09,-.14,-.048);this.soft.scale.set(W*1.42*(1+bookOpen),H*1.37,1);this.soft.material.opacity=(1-op)*.91*smooth(time/1.12);
     this.soft.visible=op<.995;
     const n=this.plan.n,total=this.plan.total;
+    // Half travel is a stable fan. The remaining travel sorts the fan into rows.
+    const unbind=smooth(op/.52), sort=smooth((op-.52)/.48);
+    const movingBack=f>0&&f<1;
+    this.target.visible=movingBack;
+    if(movingBack){const dest=this.layout(this.tweens.fix?.to===0?n:total);this.target.position.set(dest.x,dest.y,.045);this.target.material.opacity=.32*Math.sin(PI*f)}
     const meshes=[];
     for(const page of this.pages){
       const side=page.userData, orig=side.id, final=orig<n?orig:orig===n?total:orig-1;
@@ -125,6 +135,13 @@ export class Book {
       const z=mix(start.z,end.z,f)+moving*1.56;
       const cardScale=mix(start.width,end.width,f)/W*(1+moving*.13);
       const face=even?-1:1;
+      const rank=(slot-1)/(total-1), fan=2*rank-1;
+      const centerAngle=mix(ang,even?PI:0,unbind);
+      const localScale=mix(mix(1,.534,unbind),cardScale,sort);
+      const spin=-fan*.39*unbind*(1-sort),cosSpin=Math.cos(spin),sinSpin=Math.sin(spin);
+      const cx=mix(mix(tx+Math.cos(ang)*W*.5,2.26*fan,unbind),x,sort);
+      const cy=mix((.21-.74*fan*fan)*unbind,y,sort);
+      const cz=mix(mix(base,.11+.84*rank,unbind),z,sort);
       const attr=page.geometry.attributes,points=attr.position,color=attr.color;
       const flip=PI*even;
       // Integrate the tangent along each row: the root stays on the spine, the tip lags.
@@ -134,39 +151,41 @@ export class Book {
         for(let u=0;u<=U;u++){
           const q=u/U,idx=v*(U+1)+(even?U-u:u);
           const theta=ang+wave*(.79-1.56*q+.16*(b-.5))+.065*Math.cos(ang)*(1-2*q)+fly*(.85*Math.sin(q*4+time*3+index)+.6*b-.4);
-          const angle=mix(theta,flip,op);
+          const angle=mix(theta,flip,unbind);
           if(u){px+=Math.cos(angle)*W/U;pz+=Math.sin(angle)*W/U}
           const thickness=face*.0088;
-          const bx=px-Math.sin(angle)*thickness,by=py+.04*wave*q*q*(b-.3),bz=pz+Math.cos(angle)*thickness+Math.sin(q*PI)*.028*bookOpen+wave*.09*q*(b-.5);
+          const bx=px-Math.sin(angle)*thickness+(.0035*Math.sin(index*17)*q+.004*q*(leaves-1-index))*Math.cos(ang),by=py+.04*wave*q*q*(b-.3),bz=pz+Math.cos(angle)*thickness+Math.sin(q*PI)*.028*bookOpen+wave*.09*q*(b-.5);
           const flutter=fly*(Math.sin(time*4+index)*.4+(index%2?.15:-.42));
           const bookX=bx+fly*(Math.sin(index*4)*2-1.5)+flutter*py;
           const bookY=by+fly*(3.35+index*.13)+flutter*(q-.5);
           const bookZ=bz+fly*(3.7+Math.sin(time*2+index)*.68);
-          const scale=mix(1,cardScale,op);
-          const targetX=x+(even?.5:-.5)*W*cardScale;
-          const splitX=(px-tx)*scale+mix(tx,targetX,op);
-          const splitZ=(pz-base)*scale+mix(base,z,op)+Math.sin(PI*q)*.035*op;
-          points.setXYZ(idx,op?splitX-Math.sin(angle)*thickness*(1-op):bookX,op?mix(by,y+py*cardScale,op):bookY,op?splitZ+Math.cos(angle)*thickness*(1-op):bookZ);
-          const seam=(1-op)*(.32*Math.exp(-q*57)+.16*Math.exp(-Math.pow((q-.025)/.014,2)));
+          const lx=(px-tx-Math.cos(centerAngle)*W*.5)*localScale;
+          const ly=by*localScale;
+          const splitX=cx+cosSpin*lx-sinSpin*ly;
+          const splitY=cy+sinSpin*lx+cosSpin*ly;
+          const splitZ=(pz-base)*localScale+cz+Math.sin(PI*q)*.035*op+(.5-q)*.08*face*unbind*(1-sort);
+          points.setXYZ(idx,op?splitX-Math.sin(angle)*thickness*(1-op):bookX,op?splitY:bookY,op?splitZ+Math.cos(angle)*thickness*(1-op):bookZ);
+          const seam=(1-op)*(.40*Math.exp(-q*57)+.14*Math.exp(-Math.pow((q-.025)/.014,2)));
           const light=1-seam-.065*b-.025*q+.018*Math.sin(13*q+b);
           color.setXYZ(idx,light,light,light);
         }
       }
       points.needsUpdate=color.needsUpdate=true;page.geometry.computeVertexNormals();page.geometry.computeBoundingSphere();
       meshes[slot-1]=page;
-      const flag=page.flag;flag.hidden=op<.8;
+      const flag=page.flag;flag.hidden=op<.92;
       if(!flag.hidden){
         const special=orig>=n,focus=slot===this.selected;
-        flag.className=`flag ${special?'special':''} ${focus?'active':''}`;
-        const mark=side.kind==='back'?'原封底':side.kind==='blank'?'空白':'';
+        flag.hidden=movingBack;
+        flag.className=`flag ${special?'special':''} ${focus?'active':''} ${slot===total?'last':''}`;
+        const mark=slot===total?(side.kind==='back'?'封底 ✓':'空白封底'):side.kind==='back'?'原封底':side.kind==='blank'?'空白':'';
         const text=`${String(slot).padStart(2,'0')} ${mark}`;if(flag.textContent!==text)flag.textContent=text;
-        flag.style.opacity=String(smooth((op-.8)*5));
+        flag.style.opacity=String(smooth((op-.92)*12.5));
         page.material.emissive.setHex(focus?0x15362e:0x000000);
       }else page.material.emissive.setHex(0);
     }
-    this.rims.forEach((m,i)=>{m.visible=op<.012&&!animated;if(m.visible)m.updateRim(meshes[i*2].geometry.attributes.position,meshes[i*2+1].geometry.attributes.position)});
+    this.rims.forEach((m,i)=>{m.visible=op<.012&&(!animated||time>3.04);if(m.visible)m.updateRim(meshes[i*2].geometry.attributes.position,meshes[i*2+1].geometry.attributes.position)});
     this.renderer.render(this.scene,this.camera);
-    if(op>=.8)for(const page of this.pages){
+    if(op>=.92)for(const page of this.pages){
       v3.fromBufferAttribute(page.geometry.attributes.position,V*(U+1)+U/2).applyMatrix4(rig.matrixWorld).project(this.camera);
       page.flag.style.left=`${(v3.x+1)*this.w*.5}px`;page.flag.style.top=`${(1-v3.y)*this.h*.5+4}px`;
     }

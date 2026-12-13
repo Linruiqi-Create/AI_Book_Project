@@ -50,6 +50,7 @@ function render(){
   if(p.fixed){act('undo','撤销','undo',()=>relocate(false));if(!busy)act('again','重播','replay',()=>relocate(false,true))}
   if(busy)main.innerHTML='调整中…';
   $('separate').disabled=$('split').disabled=!book||busy;
+  $('counter').disabled=busy;$('replayIntro').disabled=!book||busy;
 }
 function goto(slot,close=false){
   if(busy)return;
@@ -97,7 +98,9 @@ function picker(el){
     btn.onclick=()=>{$('dialog').close();goto(side.slot)};el.append(btn);
   }
 }
-function scrub(v){$('separate').value=Math.round(v*100);$('separate').style.setProperty('--progress',`${v*100}%`)}
+function scrub(v){
+  if(book&&examining)$('viewText').textContent=v<.79?'书页扇展':'空间拆解 · 阅读顺序';
+  $('separate').value=Math.round(v*100);$('separate').style.setProperty('--progress',`${v*100}%`)}
 const canvas=$('scene');
 if(canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})){
   book=new Book(canvas,$('labels'),{
@@ -112,7 +115,12 @@ if(canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-p
 ui('counter',()=>{if(busy)return;modal('成册页位 · 原稿页码','选择页位','<div class="picker" id="picker"></div>');picker($('picker'))});
 ui('skip',()=>book.stopIntro());ui('replayIntro',intro);ui('prev',()=>goto(selected-1));ui('next',()=>goto(selected+1));
 ui('split',()=>spread(examining?0:1));ui('minus',()=>book.zoom(zoom-.1));ui('plus',()=>book.zoom(zoom+.1));ui('zoom',()=>book.zoom(1));ui('reset',()=>{book.stopIntro();book.reset()});
-$('separate').oninput=e=>spread(+e.target.value/100,false,0);
+$('separate').oninput=e=>{
+  if(!book||busy)return;
+  const value=+e.target.value/100;
+  if(Boolean(value)!==examining)spread(value,false,0);
+  else {book.stopIntro();book.spread(value,0)}
+};
 $('count').onchange=newOrder;
 $('size').onchange=()=>{confirmed=false;book?.stopIntro();book?.animate('size',({A4:1.12,A5:1,A6:.78})[$('size').value],580);render()};
 $('print').onchange=()=>{confirmed=false;book?.stopIntro();document.body.classList.toggle('bw',$('print').selectedIndex===1);render()};
@@ -125,4 +133,8 @@ document.onkeydown=e=>{
   if(e.key.toLowerCase()==='r')book?.reset();if(e.code==='Space'&&!e.target.matches('button')){e.preventDefault();$('split').click()}
 };
 newOrder();
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('paperverse-intro')){sessionStorage.setItem('paperverse-intro','1');intro()}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  let show=true;
+  try{show=!sessionStorage.getItem('paperverse-intro');sessionStorage.setItem('paperverse-intro','1')}catch{}
+  if(show)intro();
+}

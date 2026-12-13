@@ -50,6 +50,18 @@ function mountains(c,seed=42){
   }
 }
 function badge(c,x,y,s,color){c.save();c.translate(x,y);c.scale(s,s);c.beginPath();c.moveTo(0,30);c.lineTo(24,0);c.lineTo(46,30);c.lineTo(55,30);c.lineTo(36,7);c.lineTo(33,11);c.moveTo(9,30);c.lineTo(24,12);c.lineTo(38,30);c.closePath();c.strokeStyle=color;c.lineWidth=3;c.stroke();c.restore()}
+function crease(c,reverse){
+  c.save();if(reverse){c.translate(W,0);c.scale(-1,1)}
+  const shade=c.createLinearGradient(0,0,48,0);
+  for(const [k,col] of [[0,'#12151350'],[.075,'#ffffff28'],[.21,'#fff5d614'],[.36,'#1e201b21'],[.40,'#08191633'],[.43,'#fff2d93b'],[.7,'#25201b04'],[1,'#00000000']])shade.addColorStop(k,col);
+  c.fillStyle=shade;c.fillRect(0,0,48,H);
+  for(const y of [H*.255,H*.745]){
+    const wire=c.createLinearGradient(0,0,9,0);
+    ['#3f413d','#a2a5a2','#fff','#a9aaa3','#474742'].forEach((k,i)=>wire.addColorStop(i/4,k));
+    c.shadowColor='#100d0988';c.shadowBlur=3;c.shadowOffsetX=2;c.shadowOffsetY=2;
+    c.fillStyle=wire;c.beginPath();c.roundRect(-1,y-51,8,102,4);c.fill();
+  }c.restore();
+}
 function front(c){
   badge(c,69,65,1.07,ink);type(c,'山野社',145,94,25,serif,ink,700,3);type(c,'VOL. 01    /    2026',841,93,20,'Georgia',ink,500,2,'right');
   type(c,'山海之间',465,281,121,serif,'#142e32',650,35,'center');
@@ -79,6 +91,7 @@ export function artwork(kind,p,width=640){
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=Math.round(width*H/W);const c=canvas.getContext('2d',{willReadFrequently:true});c.scale(width/W,canvas.height/H);c.fillStyle=paper;c.fillRect(0,0,W,H);
   if(kind==='front')front(c);else if(kind==='back')back(c);else if(kind==='body')inside(c,p);
   else {c.fillStyle='#fff0d5';c.fillRect(0,0,W,H);c.strokeStyle='#d37b20';c.setLineDash([48,28]);c.lineWidth=14;c.strokeRect(25,25,850,1223);type(c,'空白',450,673,101,serif,'#975512',550,12,'center')}
+  if(kind==='front'||kind==='back')crease(c,kind==='back');
   const r=random(p*173+89),data=c.getImageData(0,0,canvas.width,canvas.height),d=data.data;
   for(let i=0;i<d.length;i+=4){const k=(r()+r()-1)*19;d[i]+=k;d[i+1]+=k;d[i+2]+=k}
   c.putImageData(data,0,0);return canvas;
