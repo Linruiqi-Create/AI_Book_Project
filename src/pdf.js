@@ -48,7 +48,7 @@ export async function readBook(file,report,limit=64){
 }
 // Preserve vector pages in the new order, replacing only pages that need pixels.
 // Re-render only corrected PDF pages at print resolution, not at thumbnail resolution.
-async function proofForPrint(item,width){
+export async function proofForPrint(item,width){
   const single=await pdf().PDFDocument.create();
   const [original]=await single.copyPages(item.original,[item.origin-1]);single.addPage(original);
   const engine=await import('../vendor/pdf.min.js');
@@ -60,7 +60,7 @@ async function proofForPrint(item,width){
     context.fillStyle='white';context.fillRect(0,0,width,base.height);
     await page.render({canvasContext:context,viewport:vp,transform:[1,0,0,1,(width-vp.width)/2,(base.height-vp.height)/2],intent:'print',annotationMode:engine.AnnotationMode.DISABLE}).promise;
     const k=width/item.base.width;
-    const patches=item.patches.map(p=>({...p,x:p.x*k,y:p.y*k,w:p.w*k,h:p.h*k,size:p.size*k}));
+    const patches=item.patches.map(p=>({...p,x:p.x*k,y:p.y*k,erase:(p.erase||p.w)*k,w:p.w*k,h:p.h*k,size:p.size*k}));
     return paintPage({...item,base,patches});
   }finally{await task.destroy()}
 }

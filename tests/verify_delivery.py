@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 from pypdf import PdfReader
 
-out = Path('体验版')
+out = Path('docs/历史版本/V5-混合组稿')
 
 def pixels(path, page):
     task = subprocess.run(['pdftoppm','-r','46','-cropbox','-singlefile','-f',str(page),'-l',str(page),str(path)], capture_output=True, check=True)
@@ -20,7 +20,7 @@ for stem, ref, length in [('潮汐-双面拼版A4', 'samplePrint',8), ('潮汐-�
 ticket=(out/'潮汐-装订工单.txt').read_text(encoding='utf-8-sig')
 assert all(term in ticket for term in ('封底：原稿 13','20 份','80 张 A4','13、14、15'))
 
-# Mixed TXT + PDF recorded with the current offline build.
+# Mixed TXT + PDF recorded with the archived 0.5 workflow.
 from PIL import Image, ImageChops, ImageStat
 from io import BytesIO
 

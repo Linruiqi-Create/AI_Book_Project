@@ -1,10 +1,11 @@
 import {paintPage,revised} from './materials.js';
 import {sizes} from './order.js';
 const $=id=>document.getElementById(id),clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-export function correct(item,format,apply,initial){
+export function correct(item,format,apply,initial,write){
  const modal=$('corrector'),cv=$('paperEdit'),paper=$('proofPage'),rect=$('rect'),input=$('replacement');
  const w=cv.width=item.base.width,h=cv.height=item.base.height,px=w/(sizes[format][0]*72/25.4);
  const context=cv.getContext('2d'),base=paintPage({...item,turn:0});let start,box,zoom=1,patch,editing=-1;
+ $('toWriter').hidden=!(item.manual||item.flow||item.runs?.length);$('toWriter').onclick=()=>{modal.close();write(initial)};
  $('correctName').textContent=item.file+' · '+item.origin;
  $('editHint').textContent=item.runs?.length?'点击文字行修改，或按住拖出一个框。':'在错字上拖出一个框。取消遮盖即可在空白处添加文字。';
  $('saveEdit').disabled=true;rect.hidden=true;input.value='';$('heavy').checked=false;$('ink').value='#17171c';$('family').value='Microsoft YaHei';$('cover').checked=true;
@@ -14,13 +15,19 @@ export function correct(item,format,apply,initial){
  const setBox=b=>{Object.assign(rect.style,{left:b.x/w*100+'%',top:b.y/h*100+'%',width:b.w/w*100+'%',height:b.h/h*100+'%'});rect.hidden=false};
  function preview(){if(!box)return;
   patch={...box,text:input.value,ink:$('ink').value,bg:$('paint').value,cover:$('cover').checked,bold:$('heavy').checked,font:$('family').value,size:clamp(+$('fontPt').value,3,144)*px};
+  const measure=context;measure.font=(patch.bold?'bold ':'')+patch.size+'px '+patch.font;
+  const need=Math.max(...patch.text.split('\n').map(t=>measure.measureText(t).width))+3;
+  const obstacle=(item.runs||[]).filter(r=>r.x>=box.x+box.w-1&&r.y<box.y+box.h&&r.y+r.h>box.y).reduce((end,r)=>Math.min(end,r.x),w);
+  patch.w=Math.min(w-box.x,Math.max(box.w,Math.min(need,obstacle-box.x)));
+  patch.erase=box.w;setBox(patch);
+  $('editHint').textContent=need>patch.w+1?'文字超过可用宽度。请缩小字号，或用正文编辑自动换行。':'可在右侧空白处延长文字，原框以外的底图会保留。';
   const temp=editing<0?base:paintPage({...item,turn:0},item.patches.filter((_,i)=>i!==editing));
   context.drawImage(paintPage({base:temp,turn:0,patches:[patch]}),0,0);
   $('saveEdit').disabled=(!patch.text&&!patch.cover)||!$('fontPt').checkValidity();
  }
  function select(b){
   editing=item.patches.indexOf(b);box={x:clamp(b.x,0,w-4),y:clamp(b.y,0,h-4)};
-  box.w=clamp(b.w,4,w-box.x);box.h=clamp(b.h,4,h-box.y);setBox(box);
+  box.w=clamp(b.erase||b.w,4,w-box.x);box.h=clamp(b.h,4,h-box.y);setBox(box);
   input.value=b.text||'';$('heavy').checked=!!b.bold;$('family').value=b.font||'Microsoft YaHei';$('ink').value=b.ink||'#161620';$('cover').checked=b.cover??true;
   const ctx=base.getContext('2d'),samples=[];
   for(const edge of [0,1])for(let j=0;j<=8;j++)samples.push(ctx.getImageData(Math.floor(box.x+j*(box.w-1)/8),Math.floor(box.y+edge*(box.h-1)),1,1).data);

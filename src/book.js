@@ -48,7 +48,7 @@ export class Book {
     const outline=new T.LineSegments(new T.EdgesGeometry(this.target.geometry),new T.LineDashedMaterial({color:0xea451d,dashSize:.1,gapSize:.055}));
     outline.computeLineDistances();this.target.add(outline);rig.add(this.target);
     this.cache=new Map();this.pages=[];this.rims=[];this.tweens={};
-    this.s={turn:0,open:0,fix:0,zoom:1,rx:0,ry:0,rz:0,size:1,intro:1};this.dirty=false;
+    this.panTool=false;this.space=false;this.s={panX:0,panY:0,turn:0,open:0,fix:0,zoom:1,rx:0,ry:0,rz:0,size:1,intro:1};this.dirty=false;
     this.bind();new ResizeObserver(()=>this.resize()).observe(canvas);this.resize();
   }
   resize(){
@@ -67,7 +67,7 @@ export class Book {
       tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());this.cache.set(key,tex);
     }return this.cache.get(key);
   }
-  clear(){this.tweens={};this.plan=null;this.drag=null;this.labels.replaceChildren();
+  clear(){this.cancelPick();this.tweens={};this.plan=null;this.drag=null;this.labels.replaceChildren();
     for(const t of this.cache.values())t.dispose();this.cache.clear();
     for(const m of [...this.pages,...this.rims]){this.rig.remove(m);m.geometry.dispose();m.material.dispose()}
     this.pages=[];this.rims=[];this.renderer.clear();
@@ -91,10 +91,36 @@ export class Book {
   }
   intro(){this.reset(true);Object.assign(this.s,{turn:0,intro:0,open:0});this.animate('intro',1,4650,()=>this.cb.finish())}
   stopIntro(){if(this.s.intro<1){this.animate('intro',1);this.cb.finish()}}
-  reset(fast=false){for(const key of ['rx','ry','rz','zoom'])this.animate(key,key==='zoom'?1:0,fast?0:450);this.cb.zoom(1)}
-  zoom(z){this.stopIntro();z=clamp(z,.62,2);this.cb.zoom(z);this.animate('zoom',z,165)}
+  reset(fast=false){this.setPan(false);this.cancelPick();for(const key of ['rx','ry','rz','zoom','panX','panY'])this.animate(key,key==='zoom'?1:0,fast?0:450);this.cb.zoom(1)}
+  zoom(z,point){
+    this.stopIntro();const flat=this.s.open>.98;
+    z=clamp(z,.55,flat?6:2);this.cb.zoom(z);
+    if(flat){
+      const s=this.s,ratio=z/s.zoom;
+      this.pan(z===1?0:(s.panX-(point?.x||0))*ratio+(point?.x||0),z===1?0:(s.panY-(point?.y||0))*ratio+(point?.y||0),z);
+      this.animate('zoom',z);this.setPan(z>1.01);
+    }else this.animate('zoom',z,165);
+  }
+  setPan(value){this.panTool=value;this.cb.tool(value);this.canvas.classList.toggle('hand',value)}
+  pan(x,y,z=this.s.zoom){
+    delete this.tweens.panX;delete this.tweens.panY;
+    const lim=Math.min(this.w*.47,this.h*.52)*z;
+    this.s.panX=clamp(x,-lim,lim);this.s.panY=clamp(y,-lim,lim);this.draw();
+  }
+  cancelPick(){clearTimeout(this.clickTimer);this.pending=null}
+  tap(id,v){
+    if(this.pending===id){this.cancelPick();this.cb.inspect(id);return}
+    this.cancelPick();this.pending=id;
+    if(v>.02)this.cb.pick(id,v);
+    this.clickTimer=setTimeout(()=>{this.pending=null;if(!v&&!this.cb.locked()&&!this.s.open)this.cb.pick(id,v)},330);
+  }
+  centerSlot(slot){
+    if(this.s.open<.98||this.s.zoom<=1.01)return;
+    const pos=this.layout(slot),k=this.rig.scale.x*this.h/this.viewport;
+    this.pan(-pos.x*k,pos.y*k);
+  }
   turn(slot){let leaf=Math.floor(slot/2);this.animate('turn',leaf,Math.min(1150,350+Math.abs(this.s.turn-leaf)*405))}
-  spread(value,ms=800,done){this.animate('open',value,ms,done)}
+  spread(value,ms=800,done){if(value<.98){this.setPan(false);this.pan(0,0);if(this.s.zoom>2)this.zoom(1)}this.animate('open',value,ms,done)}
   move(to,done){this.animate('fix',to,Math.max(380,1660*Math.abs(to-this.s.fix)),done)}
   draw(){if(!this.dirty){this.dirty=true;requestAnimationFrame(t=>this.frame(t))}}
   frame(t){
@@ -107,12 +133,15 @@ export class Book {
     if(!this.plan)return;
     const s=this.s,op=s.open,f=s.fix,animated=s.intro<1,time=s.intro*4.65,leaves=this.plan.total/2;
     const loose=!!this.plan.binding;
+    // Shift the projection itself: the meshes, ray hits and flag positions stay in sync.
+    if(op>.01&&(s.panX||s.panY))this.camera.setViewOffset(this.w,this.h,-s.panX*op,-s.panY*op,this.w,this.h);
+    else if(this.camera.view?.enabled)this.camera.clearViewOffset();
     const turn=animated?1-smooth((time-2.58)/1.69):s.turn;
     const bookOpen=loose?0:smooth(Math.min(turn,leaves-turn));
     const arrival=animated?smooth((time-.72)/3.93):1;
     const tx=mix(-W/2,W/2,smooth(turn)*.5+smooth(turn-leaves+1)*.5);
     const rig=this.rig;
-    rig.rotation.set(mix(-.385+.184*bookOpen,-.13,op)+s.rx-.38*(1-arrival),mix(-.225+.20*bookOpen,-.025,op)+s.ry+.49*(1-arrival),mix(.164,.008,op)+s.rz-.151*bookOpen*(1-op)-.49*(1-arrival),'XYZ');
+    rig.rotation.set(mix(-.385+.184*bookOpen,0,op)+s.rx*(1-op)-.38*(1-arrival),mix(-.225+.20*bookOpen,0,op)+s.ry*(1-op)+.49*(1-arrival),mix(.164,0,op)+s.rz*(1-op)-.151*bookOpen*(1-op)-.49*(1-arrival),'XYZ');
     const span=mix(3.96,6.42,bookOpen);
     const scale=mix(Math.min(this.available/span,1.102+.015*bookOpen)*s.size*(.82+.18*arrival),Math.min(.855,this.available/7.15),op)*s.zoom;
     // Allow vertical clearance as the reverse sides turn towards the camera.
@@ -234,19 +263,25 @@ export class Book {
   bind(){
     let down=null;
     const el=this.canvas;
-    el.addEventListener('wheel',e=>{e.preventDefault();this.zoom((this.tweens.zoom?.to??this.s.zoom)*Math.exp(-e.deltaY*.0011))},{passive:false});
+    el.addEventListener('wheel',e=>{
+      if(this.cb.locked()||down)return;e.preventDefault();const r=el.getBoundingClientRect();
+      this.zoom((this.tweens.zoom?.to??this.s.zoom)*Math.exp(-e.deltaY*(e.deltaMode===1?.032:.0011)),{x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2});
+    },{passive:false});
+    window.addEventListener('keydown',e=>{if(e.code==='Space'&&this.s.open>.98&&!this.cb.locked()&&!e.target.matches('input,select,textarea,[contenteditable]')){e.preventDefault();this.space=true;el.classList.add('hand')}});
+    const release=()=>{this.space=false;el.classList.toggle('hand',this.panTool)};
+    window.addEventListener('keyup',e=>{if(e.code==='Space')release()});window.addEventListener('blur',release);
     el.onpointerdown=e=>{
-      if(e.button!==0||this.cb.locked())return;this.stopIntro();el.setPointerCapture(e.pointerId);
+      if(down||(e.button!==0&&!(e.button===1&&this.s.open))||this.cb.locked())return;this.stopIntro();el.setPointerCapture(e.pointerId);
       for(const k of ['rx','ry','rz'])delete this.tweens[k];
       const hit=this.hit(e),slot=hit&&this.cb.slot(hit);
       const leaf=Math.round(this.s.turn);
       const dir=!this.plan.binding&&!this.s.open&&slot?(slot%2?1:-1):0;
-      down={hit,slot,dir,leaf,x:e.clientX,y:e.clientY,rx:this.s.rx,ry:this.s.ry,rz:this.s.rz,drag:false};
+      down={pointer:e.pointerId,pan:this.s.open>0&&(!hit||this.panTool||this.space||e.button===1||e.shiftKey||hit>this.plan.n),px:this.s.panX,py:this.s.panY,hit,slot,dir,leaf,x:e.clientX,y:e.clientY,rx:this.s.rx,ry:this.s.ry,rz:this.s.rz,drag:false};
     };
     el.onpointermove=e=>{
-      if(!down||!this.plan||this.cb.locked())return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
+      if(!down||down.pointer!==e.pointerId||!this.plan||this.cb.locked())return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
       if(Math.abs(dx)+Math.abs(dy)<5&&!down.drag)return;
-      down.drag=true;
+      down.drag=true;this.cancelPick();if(down.pan){this.pan(down.px+dx,down.py+dy);return}
       if(this.s.open>.985&&down.hit&&down.hit<=this.plan.n){
         const point=this.pickPlane(e);let d=Infinity,dest=down.slot;
         for(let i=1;i<=this.plan.total;i++){const at=this.layout(i),dist=Math.hypot(point.x-at.x,point.y-at.y);if(dist<d){dest=i;d=dist}}
@@ -260,12 +295,12 @@ export class Book {
     };
     el.onpointercancel=()=>{this.drag=null;this.cb.hover();this.draw();if(down?.dir)this.animate('turn',down.leaf,340);down=null};
     el.onpointerup=e=>{
-      const d=down;down=null;const drag=this.drag;this.drag=null;this.cb.hover();this.draw();if(!d||this.cb.locked())return;
+      if(down&&down.pointer!==e.pointerId)return;const d=down;down=null;const drag=this.drag;this.drag=null;this.cb.hover();this.draw();if(!d||this.cb.locked())return;
       if(drag){const rect=el.getBoundingClientRect();if(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom)this.cb.reorder(drag.slot,drag.dest);return}
       if(d.drag&&d.dir){
         if(Math.abs(this.s.turn-d.leaf)>.29)this.cb.pick(d.hit,0);
         else this.animate('turn',d.leaf,340);
-      }else if(!d.drag&&d.hit)this.cb.pick(d.hit,this.s.open);
+      }else if(!d.drag&&d.hit)this.tap(d.hit,this.s.open);
     };
   }
 }

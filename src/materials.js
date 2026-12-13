@@ -38,7 +38,7 @@ export function paintPage(item,patches=item.patches){
  const {base,turn,ratio}=item;if(!turn&&!patches.length)return base;
  const temp=make(base.width),c=temp.getContext('2d'),{width:w,height:h}=temp;
  c.drawImage(base,0,0);for(const p of patches){
-  c.save();c.beginPath();c.rect(p.x,p.y,p.w,p.h);c.clip();if(p.cover){c.fillStyle=p.bg;c.fillRect(p.x,p.y,p.w,p.h)}
+  c.save();c.beginPath();c.rect(p.x,p.y,p.w,p.h);c.clip();if(p.cover){c.fillStyle=p.bg;c.fillRect(p.x,p.y,p.erase||p.w,p.h)}
   const lines=p.text.split('\n'),pt=Math.min(p.size,p.h/(1.18*lines.length));
   c.fillStyle=p.ink;c.font=(p.bold?'bold ':'')+pt+'px '+p.font;c.textBaseline='middle';
   lines.forEach((line,i)=>c.fillText(line,p.x+1,p.y+p.h/2+(i-(lines.length-1)/2)*pt*1.18,p.w-2));c.restore();
@@ -61,8 +61,8 @@ export function compose(items,meta){
 export function revised(item,change){return {...item,...change,rendered:null}}
 export function newBlank(){return fresh({base:make(),file:'手动空白页',origin:1,manual:true})}
 export function shifted(items,from,to){const next=items.slice();next.splice(to,0,...next.splice(from,1));return next}
-export function imagePage(im,file){
- const base=make(1400),c=base.getContext('2d'),k=Math.min(base.width/im.width,base.height/im.height);
+export function imagePage(im,file,resolution=1400){
+ const base=make(resolution),c=base.getContext('2d'),k=Math.min(base.width/im.width,base.height/im.height);
  c.drawImage(im,(base.width-im.width*k)/2,(base.height-im.height*k)/2,im.width*k,im.height*k);
  return fresh({base,file,origin:1,ratio:im.width/im.height});
 }
@@ -74,7 +74,7 @@ export async function importSet(files,report,capacity=64){
   const ext=file.name.split('.').pop().toLowerCase();report('正在排版 · '+file.name);
   if(ext==='pdf'||file.type==='application/pdf')items.push(...records(await readBook(file,report,capacity-items.length)));
   else if(['png','jpg','jpeg','webp','bmp'].includes(ext)){
-   const im=await createImageBitmap(file).catch(()=>{throw Error('无法解码图片：'+file.name)});items.push(imagePage(im,file.name));im.close();
+   const im=await createImageBitmap(file).catch(()=>{throw Error('无法解码图片：'+file.name)});items.push({...imagePage(im,file.name),imageFile:file});im.close();
   }else if(['txt','md','docx'].includes(ext)){
    const blocks=ext==='docx'?await docx(file):(await file.text()).replace(/\r/g,'').split('\n').map(text=>({text}));
    items.push(...flow(blocks,file.name,capacity-items.length));
@@ -129,21 +129,37 @@ async function docx(file){
  }
  if(!blocks.some(b=>b.text?.trim()||b.image))throw Error('没有识别到正文或支持的内嵌图片，请使用 PDF。');return blocks;
 }
-export function flow(blocks,file,capacity=64){
- const items=[];let base,c,y,runs,lines;
- function begin(){if(items.length>=capacity)throw Error('排版超过可用页数，请缩短内容。');base=make();c=base.getContext('2d');y=106;runs=[];lines=[]}
- function end(){items.push(fresh({base,file,origin:items.length+1,runs,text:lines.join('\n'),flow:true,hasImages:lines.includes(null)}))}
+// Keep editable paragraphs and embedded illustrations alongside the print canvas.
+export function flow(blocks,file,capacity=64,density=1){
+ const items=[];let base,c,y,runs,parts;
+ function begin(){
+  if(items.length>=capacity)throw Error('重排后超出 64 页，请缩短正文。');
+  base=make(1120*density);c=base.getContext('2d');c.scale(density,density);y=106;runs=[];parts=[];
+ }
+ function end(){items.push(fresh({base,file,origin:items.length+1,runs,blocks:parts,flow:true,hasImages:parts.some(b=>b.image)}))}
  function next(){end();begin()}begin();
  for(const block of blocks){
   if(block.break){if(y>106)next();continue}
-  if(block.image){const im=block.image,k=Math.min((block.width||892)/im.width,892/im.width,1240/im.height),w=im.width*k,h=im.height*k;if(y+h>1480)next();c.drawImage(im,(1120-w)/2,y,w,h);y+=h+16;lines.push(null);im.close();continue}
-  const size=block.title?47:30,lh=Math.round(size*1.55),font=(block.title||block.bold?'bold ':'')+size+'px "Microsoft YaHei",sans-serif';
-  const draw=text=>{
-   if(y+lh>1480)next();c.fillStyle='#20202a';c.font=font;c.textBaseline='top';const w=c.measureText(text).width;
-   const x=block.align==='center'?(1120-w)/2:block.align==='right'?1008-w:112;
-   c.fillText(text,x,y);if(text)runs.push({x,y:y-2,w:w+4,h:lh-3,text,size,bold:!!(block.title||block.bold)});lines.push(text);y+=lh;
-  };
-  for(const paragraph of block.text.split('\n')){c.font=font;let line='',width=0;for(const ch of paragraph){const w=c.measureText(ch).width;if(width+w>894){draw(line);line='';width=0}line+=ch;width+=w}draw(line)}y+=6;
+  if(block.image){
+   const im=block.image,k=Math.min((block.width||892)/im.width,892/im.width,1240/im.height),w=im.width*k,h=im.height*k;
+   if(y+h>1480)next();c.drawImage(im,(1120-w)/2,y,w,h);y+=h+16;parts.push({...block,width:w});continue;
+  }
+  const size=block.size||(block.title?47:30),bold=block.bold||block.title,lh=Math.round(size*(block.leading||1.55)),family=block.font||'Microsoft YaHei';
+  const font=(bold?'bold ':'')+size+'px "'+family+'",sans-serif';
+  for(const paragraph of block.text.split('\n')){
+   let part,line='',width=0;
+   const draw=text=>{
+    if(y+lh>1480){next();part=null}
+    if(!part){part={...block,text:''};parts.push(part)}
+    c.fillStyle=block.ink||'#20202a';c.font=font;c.textBaseline='top';const w=c.measureText(text).width;
+    const x=block.align==='center'?(1120-w)/2:block.align==='right'?1008-w:112;
+    c.fillText(text,x,y);if(text)runs.push({x,y:y-2,w:w+4,h:lh-3,text,size,bold:!!bold,ink:block.ink||'#20202a',font:family,part:parts.length-1,offset:part.text.length});
+    part.text+=text;y+=lh;
+   };
+   c.font=font;
+   for(const ch of paragraph){const w=c.measureText(ch).width;if(width+w>894&&line){draw(line);line='';width=0}line+=ch;width+=w}
+   draw(line);y+=6;
+  }
  }
  end();return items;
 }
