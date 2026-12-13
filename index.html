@@ -1,44 +1,35 @@
 <!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#141819"><title>纸境 Paperverse · 印前预检台</title>
-<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css">
-</head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f9f6"><title>纸境 Paperverse · 骑马钉工作台</title>
+<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"></head>
 <body class="loading">
-<header><div class="brand"><img src="./src/mark.svg" width="38" height="38" alt=""><b>纸境</b><span>PAPERVERSE</span></div><i class="rule"></i><span class="product">印前预检台</span>
-<div class="tools"><button id="replayIntro" title="重播开场"><i data-icon="replay"></i><span>重播开场</span></button><i class="rule"></i><button id="help" aria-label="操作帮助" title="操作帮助"><i data-icon="help"></i></button><button id="screen" aria-label="切换全屏" title="切换全屏"><i data-icon="expand"></i></button></div></header>
-<main>
-<section id="stage" aria-label="纪念册三维预览">
-<canvas id="scene"></canvas><div id="loading">在落墨之前，预见每一页。</div><div id="labels"></div><div id="flat" hidden></div>
-<div id="viewName"><i></i><span id="viewText">成册预览</span><span id="caption"></span></div>
-<button id="skip" hidden>跳过开场 <i data-icon="next"></i></button>
-
+<header><div class="logo"><img width="34" height="34" src="./src/mark.svg" alt=""><strong>纸境</strong><b>Paperverse</b></div><i class="line"></i>
+<div class="document"><i data-icon="file"></i><span id="filename">花事 · 校园植物观察手册.pdf</span><button id="example" title="选择示例或下载示例 PDF">示例 <i data-icon="down"></i></button></div>
+<nav><button class="sub" id="import"><i data-icon="upload"></i>导入 PDF</button><button id="export" class="dark"><i data-icon="download"></i>导出文件</button><i class="line"></i><button id="help" aria-label="帮助" title="操作帮助"><i data-icon="help"></i></button></nav><input type="file" hidden accept="application/pdf,.pdf" id="file"></header>
+<main><div id="desk">
+<section id="stage" aria-label="印前打样工作台">
+<div class="sun"></div><div class="ticks"></div>
+<div class="modes"><button id="bound" class="active"><i data-icon="book"></i>成册</button><button id="exploded"><i data-icon="layers"></i>拆页</button><button id="impose"><i data-icon="sheet"></i>拼版</button></div>
+<button id="again" class="ghost" title="重演落纸合册"><i data-icon="replay"></i><span>重演</span></button><button id="wide" aria-label="专注预览" title="专注预览 (F)"><i data-icon="expand"></i></button>
+<canvas id="scene"></canvas><div id="labels"></div><div id="flat" hidden></div>
+<div id="press" hidden><div id="leaf"><div id="out" class="face"></div><div id="in" class="face"></div></div><div id="pressHint"></div></div>
+<div id="intro"><span>纸 境</span><small>正在装订样书…</small></div>
+<div id="notice" role="status" hidden></div>
+<div class="under"><div class="scale"><button id="minus" aria-label="缩小"><i data-icon="minus"></i></button><button id="zoom" title="重置缩放">100%</button><button id="plus" aria-label="放大"><i data-icon="plus"></i></button><i class="line"></i><button id="reset" title="复位 (R)" aria-label="复位"><i data-icon="reset"></i></button></div>
+<div class="paging"><button id="prev" aria-label="向前翻" title="向前翻 (←)"><i data-icon="prev"></i></button><span id="position"></span><button id="next" aria-label="向后翻" title="向后翻 (→)"><i data-icon="next"></i></button></div>
+<div id="handle"><button id="flip" class="sub" hidden><i data-icon="turn"></i>翻到背面</button><label id="slide"><i data-icon="layers"></i><input id="amount" aria-label="拆页程度" type="range" value="0" min="0" max="100"></label></div></div>
 </section>
-<aside class="left">
-<div class="sectionLabel"><i data-icon="order"></i>订单信息<small>示例订单</small></div>
-<h1>社团纪念册</h1>
-<blockquote>“把这份 <em id="quoteCount">13</em> 页的社团纪念册做成骑马钉小册子，<strong>原来最后那页必须是封底。</strong>”</blockquote>
-<div class="settings">
-<label><i data-icon="file"></i>原稿页数<span class="select"><select id="count" aria-label="原稿页数"><option value="12">12 页</option><option value="13" selected>13 页</option><option value="14">14 页</option><option value="16">16 页</option><option value="17">17 页</option></select><i data-icon="down"></i></span></label>
-<label><i data-icon="size"></i>成品尺寸<span class="select"><select id="size" aria-label="成品尺寸"><option>A5</option><option>A4</option><option>A6</option></select><i data-icon="down"></i></span></label>
-<label><i data-icon="print"></i>印刷方式<span class="select"><select id="print" aria-label="印刷方式"><option>双面彩印</option><option>双面黑白</option></select><i data-icon="down"></i></span></label>
-<div><i data-icon="bind"></i>装订方式<span>左侧骑马钉</span></div></div>
-<div class="totals"><div><b id="sheets">4</b> 张对折纸</div><i data-icon="rightLong"></i><div><b id="slots">16</b> 个页位</div></div>
-</aside>
-<aside class="right" aria-live="polite"><div class="sectionLabel"><i data-icon="scan"></i>印前检查</div>
-<div id="result"><div class="status"><i id="stateIcon"></i><h2 id="issue"></h2></div>
-<p id="reason"></p><div id="diagram"></div><div id="diagramLegend"></div>
-<button id="primary" class="action"></button>
-<div id="follow"></div></div></aside>
-<div class="dockArea">
-<div class="dock">
-<button id="prev" title="上一页（←）" aria-label="上一页"><i data-icon="prev"></i></button><button id="counter" title="选择页位" aria-label="选择页位"><b>01</b><span>/</span><span>16</span></button><button id="next" title="下一页（→）" aria-label="下一页"><i data-icon="next"></i></button>
-<i class="rule"></i><button id="split" title="展开或合拢（空格）"><i data-icon="layers"></i><span>拆解</span></button><input type="range" id="separate" aria-label="拆解程度" min="0" max="100" value="0">
-<i class="rule"></i><button id="minus" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button><button id="zoom" title="还原缩放">100%</button><button id="plus" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
-<i class="rule"></i><button id="reset" title="复位视角（R）" aria-label="复位视角"><i data-icon="reset"></i></button>
+<section class="strip"><div class="legend"><span>成册页序</span><span id="count"></span><b id="mapping"></b><span class="rightnote" id="guide">拖动书页翻页　·　拖动桌面旋转</span></div><div id="film"></div></section>
 </div>
-<div class="guide"><span><i data-icon="drag"></i>拖动旋转</span><span><i data-icon="mouse"></i>滚轮缩放</span><span><i data-icon="tap"></i><span id="tapHint">点击书页翻页</span></span></div>
-</div>
-</main>
-<dialog id="dialog"><button class="close" aria-label="关闭"><i data-icon="close"></i></button><div id="content"></div></dialog>
-<script type="module" src="./src/main.js"></script></body></html>
+<aside><div class="panel"><div class="heading"><h1>装订设置</h1><span class="tag">骑马钉</span></div>
+<div class="options"><label>成品尺寸<span class="select"><select id="size" aria-label="成品尺寸"><option value="A5">A5 · 148.5 × 210 mm</option><option value="A4">A4 · 210 × 297 mm</option><option value="A6">A6 · 105 × 148.5 mm</option></select><i data-icon="down"></i></span></label>
+<label>印刷份数<span class="step"><button id="less" aria-label="减少份数"><i data-icon="minus"></i></button><input id="copies" aria-label="印刷份数" type="number" min="1" max="999" value="1"><button id="more" aria-label="增加份数"><i data-icon="plus"></i></button></span></label>
+<label class="toggle"><span>保留末页作封底</span><input type="checkbox" id="protect" checked><i></i></label></div>
+<div id="usage"></div></div>
+<div class="panel preflight"><div class="heading"><h1>印前检查</h1><div id="badge"></div></div>
+<h2 id="issue"></h2><p id="reason"></p>
+<div id="diagram"></div>
+<button id="fix" class="orange"></button><div id="follow"></div><p id="fit" hidden></p></div>
+<footer><i data-icon="lock"></i>文件只在本机处理</footer></aside></main>
+<div id="drop" hidden><i data-icon="upload"></i>松开，装订这份 PDF</div><div id="progress" role="status" hidden>正在读取文件…</div>
+<dialog id="dialog"><button aria-label="关闭" id="close"><i data-icon="close"></i></button><article id="content"></article></dialog>
+<script src="./vendor/pdf-lib.min.js"></script><script type="module" src="./src/main.js"></script></body></html>

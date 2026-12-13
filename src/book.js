@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import {artwork} from './art.js';
+
 const W=2.84,H=4.018, gap=.022, U=40,V=8, PI=Math.PI;
 const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(max,x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -37,15 +37,15 @@ export class Book {
     const scene=this.scene=new T.Scene(), rig=this.rig=new T.Group();scene.add(rig);
     this.camera=new T.PerspectiveCamera(27,1,.25,64);this.camera.position.z=13;
     scene.add(new T.HemisphereLight(0xfffaf1,0xc7d4e2,1.66));
-    const sun=new T.DirectionalLight(0xfff6e7,1.83);sun.position.set(-4,5,8);sun.castShadow=true;
+    const sun=new T.DirectionalLight(0xfff6e7,1.63);sun.position.set(-4,5,8);sun.castShadow=true;
     Object.assign(sun.shadow.camera,{left:-5,right:5,bottom:-5,top:5,near:.2,far:24});sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.00012;sun.shadow.normalBias=.009;scene.add(sun);
     const rim=new T.DirectionalLight(0xd9f2ff,.52);rim.position.set(5,1,2);scene.add(rim);
     this.floor=new T.Mesh(new T.PlaneGeometry(30,30),new T.ShadowMaterial({opacity:.23,transparent:true,depthWrite:false}));this.floor.receiveShadow=true;rig.add(this.floor);
     this.soft=makePlane(0x040608,.87);rig.add(this.soft);
     // A translucent footprint stays on the vacant destination during the exchange.
-    this.target=new T.Mesh(new T.PlaneGeometry(1.22,1.725),new T.MeshBasicMaterial({color:0x71dec1,transparent:true,opacity:.22,depthWrite:false}));
-    const outline=new T.LineSegments(new T.EdgesGeometry(this.target.geometry),new T.LineDashedMaterial({color:0x8ef3d5,dashSize:.1,gapSize:.055}));
+    this.target=new T.Mesh(new T.PlaneGeometry(1.22,1.725),new T.MeshBasicMaterial({color:0xff5b32,transparent:true,opacity:.22,depthWrite:false}));
+    const outline=new T.LineSegments(new T.EdgesGeometry(this.target.geometry),new T.LineDashedMaterial({color:0xea451d,dashSize:.1,gapSize:.055}));
     outline.computeLineDistances();this.target.add(outline);rig.add(this.target);
     this.cache=new Map();this.pages=[];this.rims=[];this.tweens={};
     this.s={turn:0,open:0,fix:0,zoom:1,rx:0,ry:0,rz:0,size:1,intro:1};this.dirty=false;
@@ -57,18 +57,18 @@ export class Book {
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8,2200/w));this.renderer.setSize(w,h,false);
     this.viewport=2*this.camera.position.z*Math.tan(this.camera.fov*PI/360);
-    this.available=this.viewport*(this.mobile?w*.92:w-2*(document.querySelector('.left').getBoundingClientRect().right+14))/h;
+    this.available=this.viewport*(w*.94)/h;
     this.draw();
   }
   texture(side){
-    const key=side.kind==='body'?side.source:side.kind;
+    const key=side.source||0;
     if(!this.cache.has(key)){
-      const tex=new T.CanvasTexture(artwork(side.kind,side.source,['front','back'].includes(side.kind)?1200:560));
+      const tex=new T.CanvasTexture(this.cb.face(side));
       tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());this.cache.set(key,tex);
     }return this.cache.get(key);
   }
   load(plan){
-    this.tweens={};this.plan=plan;this.labels.replaceChildren();
+    for(const t of this.cache.values())t.dispose();this.cache.clear();this.tweens={};this.plan=plan;this.labels.replaceChildren();
     for(const obj of [...this.pages,...this.rims]){this.rig.remove(obj);obj.geometry.dispose();obj.material.dispose()}
     this.pages=[];this.rims=[];
     for(const side of plan.slots){
@@ -78,7 +78,7 @@ export class Book {
       m.flag=document.createElement('div');this.labels.append(m.flag);this.rig.add(m);this.pages.push(m);
       if(side.slot%2===0){const edge=edgeMesh();edge.material.color.setHex([0xb7ad99,0xf0e8d7,0xdbd2c1,0xe7dece][this.rims.length%4]);this.rig.add(edge);this.rims.push(edge)}
     }
-    this.s.turn=0;this.s.fix=0;this.s.open=0;this.s.intro=1;this.select(1);this.reset(true);this.draw();
+    this.s.turn=0;this.s.fix=0;this.s.size=1;this.s.open=0;this.s.intro=1;this.select(1);this.reset(true);this.draw();
   }
   select(slot){this.selected=slot;this.draw()}
   animate(key,to,ms=0,done){
@@ -90,7 +90,7 @@ export class Book {
   stopIntro(){if(this.s.intro<1){this.animate('intro',1);this.cb.finish()}}
   reset(fast=false){for(const key of ['rx','ry','rz','zoom'])this.animate(key,key==='zoom'?1:0,fast?0:450);this.cb.zoom(1)}
   zoom(z){this.stopIntro();z=clamp(z,.62,2);this.cb.zoom(z);this.animate('zoom',z,165)}
-  turn(slot){let leaf=Math.floor(slot/2);this.animate('turn',leaf,Math.min(1410,815+Math.abs(this.s.turn-leaf)*75))}
+  turn(slot){let leaf=Math.floor(slot/2);this.animate('turn',leaf,Math.min(1150,350+Math.abs(this.s.turn-leaf)*405))}
   spread(value,ms=800,done){this.animate('open',value,ms,done)}
   move(to,done){this.animate('fix',to,Math.max(380,1660*Math.abs(to-this.s.fix)),done)}
   draw(){if(!this.dirty){this.dirty=true;requestAnimationFrame(t=>this.frame(t))}}
@@ -108,15 +108,15 @@ export class Book {
     const arrival=animated?smooth((time-.72)/3.93):1;
     const tx=mix(-W/2,W/2,smooth(turn)*.5+smooth(turn-leaves+1)*.5);
     const rig=this.rig;
-    rig.rotation.set(mix(-.49,-.21,op)+s.rx-.38*(1-arrival),mix(-.34,-.048,op)+s.ry+.49*(1-arrival),mix(.195,.008,op)+s.rz-.215*bookOpen*(1-op)-.49*(1-arrival),'XYZ');
-    const span=mix(4.35,6.65,bookOpen);
-    const scale=mix(Math.min(this.available/span,1.038)*s.size*(.82+.18*arrival),Math.min(this.mobile?.90:.945,this.available/6.05),op)*s.zoom;
+    rig.rotation.set(mix(-.385+.184*bookOpen,-.13,op)+s.rx-.38*(1-arrival),mix(-.225+.20*bookOpen,-.025,op)+s.ry+.49*(1-arrival),mix(.164,.008,op)+s.rz-.151*bookOpen*(1-op)-.49*(1-arrival),'XYZ');
+    const span=mix(3.96,6.42,bookOpen);
+    const scale=mix(Math.min(this.available/span,1.102+.015*bookOpen)*s.size*(.82+.18*arrival),Math.min(.916,this.available/6.56),op)*s.zoom;
     // Allow vertical clearance as the reverse sides turn towards the camera.
     const standing=smooth(op/.19)*(1-smooth((op-.22)/.22));
     const fanFit=1-.13*Math.pow(Math.sin(PI*op),2)-.18*standing;
-    rig.scale.setScalar(scale*fanFit);rig.position.y=mix(this.mobile?.42:.45,.38,op)-.27*(1-arrival)-.28*standing;
-    this.floor.position.z=-.055-op*.22;this.floor.material.opacity=mix(.22,.38,op);
-    this.soft.position.set(.09,-.14,-.048);this.soft.scale.set(W*1.42*(1+bookOpen),H*1.37,1);this.soft.material.opacity=(1-op)*.91*smooth(time/1.12);
+    rig.scale.setScalar(scale*fanFit);rig.position.y=mix(.085,.042,op)-.27*(1-arrival)-.28*standing;
+    this.floor.position.z=-.055-op*.22;this.floor.material.opacity=mix(.125,.105,op);
+    this.soft.position.set(.085,-.14,-.048);this.soft.scale.set(W*1.42*(1+bookOpen),H*1.37,1);this.soft.material.opacity=(1-op)*.44*smooth(time/1.12);
     this.soft.visible=op<.995;
     const n=this.plan.n,total=this.plan.total;
     // Half travel is a stable fan. The remaining travel sorts the fan into rows.
@@ -129,7 +129,7 @@ export class Book {
       const side=page.userData, orig=side.id, final=orig<n?orig:orig===n?total:orig-1;
       const slot=f>=.5?final:orig,index=Math.floor((slot-1)/2),even=slot%2===0;
       const a=clamp(turn-index),wave=Math.sin(a*PI),ang=a*PI;
-      const base=.016+gap*mix(leaves-1-index,index,a);
+      const base=.016+Math.min(gap,.263/leaves)*mix(leaves-1-index,index,a);
       const fly=animated?1-smooth((time-(leaves-1-index)*1.76/(leaves-1))/1.26):0;
       const start=this.layout(orig),end=this.layout(final);
       const moving=orig===n&&n!==total?Math.sin(f*PI):0;
@@ -155,8 +155,8 @@ export class Book {
           const theta=ang+wave*(.79-1.56*q+.16*(b-.5))+.065*Math.cos(ang)*(1-2*q)+fly*(.85*Math.sin(q*4+time*3+index)+.6*b-.4);
           const angle=mix(theta,flip,unbind);
           if(u){px+=Math.cos(angle)*W/U;pz+=Math.sin(angle)*W/U}
-          const thickness=face*.0088;
-          const bx=px-Math.sin(angle)*thickness+(.0035*Math.sin(index*17)*q+.004*q*(leaves-1-index))*Math.cos(ang),by=py+.04*wave*q*q*(b-.3),bz=pz+Math.cos(angle)*thickness+Math.sin(q*PI)*.028*bookOpen+wave*.09*q*(b-.5);
+          const thickness=face*Math.min(.0088,.112/leaves);
+          const bx=px-Math.sin(angle)*thickness+(.0035*Math.sin(index*17)*q+Math.min(.004,.055/leaves)*q*(leaves-1-index))*Math.cos(ang),by=py+.04*wave*q*q*(b-.3),bz=pz+Math.cos(angle)*thickness+Math.sin(q*PI)*.028*bookOpen+wave*.09*q*(b-.5);
           const flutter=fly*(Math.sin(time*4+index)*.4+(index%2?.15:-.42));
           const bookX=bx+fly*(Math.sin(index*4)*2-1.5)+flutter*py;
           const bookY=by+fly*(3.35+index*.13)+flutter*(q-.5);
@@ -177,12 +177,12 @@ export class Book {
       const flag=page.flag;flag.hidden=op<.92;
       if(!flag.hidden){
         const special=orig>=n,focus=slot===this.selected;
-        flag.hidden=movingBack;
+        flag.hidden=movingBack||(!special&&total>24);
         flag.className=`flag ${special?'special':''} ${focus?'active':''} ${slot===total?'last':''}`;
-        const mark=slot===total?(side.kind==='back'?'封底 ✓':'空白封底'):side.kind==='back'?'原封底':side.kind==='blank'?'空白':'';
+        const mark=slot===total?(side.kind==='back'?'封底 ✓':'空白封底'):side.kind==='back'?'原末页':side.kind==='blank'?'空白':'';
         const text=`${String(slot).padStart(2,'0')} ${mark}`;if(flag.textContent!==text)flag.textContent=text;
         flag.style.opacity=String(smooth((op-.92)*12.5));
-        page.material.emissive.setHex(focus?0x15362e:0x000000);
+        page.material.emissive.setHex(focus?0x200c03:0x000000);
       }else page.material.emissive.setHex(0);
     }
     this.rims.forEach((m,i)=>{m.visible=op<.012&&(!animated||time>3.04);if(m.visible)m.updateRim(meshes[i*2].geometry.attributes.position,meshes[i*2+1].geometry.attributes.position)});
@@ -195,29 +195,48 @@ export class Book {
   }
   layout(slot){
     const small=this.plan.total-4;
-    if(slot<=small){const cols=small/2,space=Math.min(.96,5.68/cols);return {x:((slot-1)%cols-(cols-1)*.5)*space,y:1.73-Math.floor((slot-1)/cols)*1.38,z:.1+(slot%cols)*.009,width:Math.min(.74,space*.81)}}
-    return {x:(slot-small-2.5)*1.5,y:-1.34,z:.29,width:1.19};
+    if(slot<=small){
+      const rows=small<=8?1:small<=20?2:small<=36?3:4;
+      const cols=Math.ceil(small/rows),space=Math.min(1.2,6.1/cols),row=Math.floor((slot-1)/cols);
+      const w=Math.min(space*.8,2.46/(rows*1.414)*.865);
+      return {x:((slot-1)%cols-(cols-1)*.5)*space,y:2.51-(row+.5)*2.48/rows,z:.105+(slot%cols)*.005,width:w};
+    }
+    return {x:(slot-small-2.5)*1.55,y:small?-1.275:0,z:.29,width:1.255};
+  }
+  hit(e){
+    const rect=this.canvas.getBoundingClientRect(),ray=new T.Raycaster();
+    ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.camera);
+    return ray.intersectObjects(this.pages,false)[0]?.object.userData.id;
   }
   bind(){
     let down=null;
     const el=this.canvas;
     el.addEventListener('wheel',e=>{e.preventDefault();this.zoom((this.tweens.zoom?.to??this.s.zoom)*Math.exp(-e.deltaY*.0011))},{passive:false});
     el.onpointerdown=e=>{
-      if(e.button!==0)return;this.stopIntro();el.setPointerCapture(e.pointerId);
+      if(e.button!==0||this.cb.locked())return;this.stopIntro();el.setPointerCapture(e.pointerId);
       for(const k of ['rx','ry','rz'])delete this.tweens[k];
-      down={x:e.clientX,y:e.clientY,rx:this.s.rx,ry:this.s.ry,rz:this.s.rz,drag:false};
+      const hit=this.hit(e),slot=hit&&this.cb.slot(hit);
+      const leaf=Math.round(this.s.turn);
+      const dir=!this.s.open&&slot?(slot%2?1:-1):0;
+      down={hit,dir,leaf,x:e.clientX,y:e.clientY,rx:this.s.rx,ry:this.s.ry,rz:this.s.rz,drag:false};
     };
     el.onpointermove=e=>{
       if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
       if(Math.abs(dx)+Math.abs(dy)<5&&!down.drag)return;
-      down.drag=true;this.s.rx=clamp(down.rx+dy*.005,-.69,.78);this.s.ry=clamp(down.ry+dx*.003,-.73,1.06);this.s.rz=down.rz+dx*.0024;this.draw();
+      down.drag=true;
+      if(down.dir){
+        const p=clamp(-dx*down.dir/Math.min(this.w*.54,this.h*.58));
+        this.animate('turn',down.leaf+down.dir*p);return;
+      }
+      this.s.rx=clamp(down.rx+dy*.005,-.69,.78);this.s.ry=clamp(down.ry+dx*.003,-.73,1.06);this.s.rz=down.rz+dx*.0024;this.draw();
     };
-    el.onpointercancel=()=>down=null;
+    el.onpointercancel=()=>{if(down?.dir)this.animate('turn',down.leaf,340);down=null};
     el.onpointerup=e=>{
-      const d=down;down=null;if(!d||d.drag)return;
-      const rect=el.getBoundingClientRect(),ray=new T.Raycaster();
-      ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.camera);
-      const hit=ray.intersectObjects(this.pages,false)[0];if(hit)this.cb.pick(hit.object.userData.id,this.s.open);
+      const d=down;down=null;if(!d||this.cb.locked())return;
+      if(d.drag&&d.dir){
+        if(Math.abs(this.s.turn-d.leaf)>.29)this.cb.pick(d.hit,0);
+        else this.animate('turn',d.leaf,340);
+      }else if(!d.drag&&d.hit)this.cb.pick(d.hit,this.s.open);
     };
   }
 }
