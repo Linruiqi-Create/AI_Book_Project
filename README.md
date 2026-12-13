@@ -1,6 +1,6 @@
 # 纸境 Paperverse · 校园打印助手
 
-曲阜师范大学 AI 创未来 Vibe Coding 大赛 · 赛道二「身边实体 AI 助手」 · [v1.0.0](../../tree/v1.0.0)
+曲阜师范大学 AI 创未来 Vibe Coding 大赛 · 赛道二「身边实体 AI 助手」 · [v1.0.0](https://github.com/Linruiqi-Create/AI_Book_Project/tree/v1.0.0)
 
 > “报告 A4 双面印三份，封面背面空着，评分表全组只交一张。”
 
@@ -18,7 +18,7 @@
 
 | 目的 | 入口 |
 | --- | --- |
-| 了解问题与设计决策 | [参赛作品说明](docs/作品说明.md) · [开发迭代](docs/迭代记录.md) |
+| 了解问题与设计决策 | [一页产品文档](docs/参赛产品文档.pdf) · [作品说明](docs/作品说明.md) · [开发迭代](docs/迭代记录.md) |
 | 试用与验收 | [使用说明](体验版/使用说明.txt) · [验收路径](docs/最终版.md) · [实物打样](docs/实物打样路线.md) |
 | 看三维实现 | [书页与镜头](src/book.js) · [拼版与页位](src/order.js) · [追页打样](src/proof.js) |
 | 看助手如何工作 | [本地规则](src/planner.js) · [AI 方案校验](src/aiProtocol.js) · [方舟适配](ark.mjs) |
