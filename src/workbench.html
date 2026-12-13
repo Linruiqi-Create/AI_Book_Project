@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f9f6"><title>纸境 Paperverse · 印前工作台</title>
-<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/studio.css"><link rel="stylesheet" href="./src/desk.css"><link rel="stylesheet" href="./src/edit.css"><link rel="stylesheet" href="./src/proof.css"></head>
+<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/desk.css"><link rel="stylesheet" href="./src/edit.css"><link rel="stylesheet" href="./src/proof.css"></head>
 <body class="empty">
 <header><div class="logo"><img width="34" height="34" src="./src/mark.svg" alt=""><strong>纸境</strong><b>Paperverse</b></div><i class="line"></i>
 <span class="deskName">印前工作台</span><div class="document"><i data-icon="file"></i><span id="filename"></span><button id="example" title="选择示例或下载示例 PDF">示例 <i data-icon="down"></i></button><button id="clearFile" title="关闭当前文件" aria-label="关闭当前文件"><i data-icon="close"></i></button></div>
-<nav><button id="studioReturn" hidden><i data-icon="layers"></i>装订预演</button><button class="sub" id="import"><i data-icon="upload"></i>换文件</button><button id="export" class="dark" disabled><i data-icon="download"></i>导出文件</button><i class="line"></i><button id="help" aria-label="帮助" title="操作帮助"><i data-icon="help"></i></button></nav><input type="file" hidden multiple accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp" id="file"></header>
+<nav><button id="orderDialog" hidden><i data-icon="order"></i>核对订单</button><button class="sub" id="import"><i data-icon="upload"></i>换文件</button><button id="export" class="dark" disabled><i data-icon="download"></i>导出文件</button><i class="line"></i><button id="help" aria-label="帮助" title="操作帮助"><i data-icon="help"></i></button></nav><input type="file" hidden multiple accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp" id="file"></header>
 <main><div id="desk">
 <section id="stage" aria-label="印前打样工作台">
 <div class="sun"></div><div class="ticks"></div>
 <div class="modes"><button id="bound" class="active"><i data-icon="book"></i>成册</button><button id="exploded"><i data-icon="layers"></i>拆页重排</button><button id="impose"><i data-icon="sheet"></i>拼版</button></div>
-<div id="canvasTools" hidden><button id="sortMode" aria-pressed="true" title="拖动纸张重排"><i data-icon="move"></i>排序</button><button id="panMode" aria-pressed="false" title="拖动画布 · 也可按住空格"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7q0 7-6 7-4 0-6-3l-4-6q-1-3 2-2z"/></svg>平移</button></div><div id="pageEdit" hidden><button id="rotatePage" title="顺时针旋转当前原稿页 90°"><i data-icon="turn"></i><span>旋转本页</span></button><button id="restorePage" title="还原此页方向" hidden>还原</button></div><button id="again" class="ghost" title="重演落纸合册"><i data-icon="replay"></i><span>重演</span></button><button id="wide" aria-label="专注预览" title="专注预览 (F)"><i data-icon="expand"></i></button>
+<div id="canvasTools" hidden><button id="sortMode" aria-pressed="true" title="拖动纸张重排"><i data-icon="move"></i>排序</button><button id="panMode" aria-pressed="false" title="拖动画布 · 也可按住空格"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7q0 7-6 7-4 0-6-3l-4-6q-1-3 2-2z"/></svg>平移</button></div><div id="pageEdit" hidden><button id="rotatePage" title="顺时针旋转当前原稿页 90°"><i data-icon="turn"></i><span>旋转本页</span></button><button id="restorePage" title="还原此页方向" hidden>还原</button></div><button id="wide" aria-label="专注预览" title="专注预览 (F)"><i data-icon="expand"></i></button>
 <canvas id="scene"></canvas>
 <section id="welcome" aria-label="导入原稿">
  <div id="opening" aria-hidden="true"><canvas id="paperFan"></canvas><img src="./src/mark.svg" alt="" hidden></div>
@@ -22,7 +22,7 @@
  <button id="reopenFan" title="重播开场" aria-label="重播开场"><i data-icon="replay"></i></button>
 </section><div id="labels"></div><div id="flat" hidden></div>
 <div id="press" hidden><div id="leaf"><div id="out" class="face"></div><div id="in" class="face"></div></div><div id="pressHint"></div></div>
-<div id="dragLabel" hidden></div><div id="intro"><span>纸 境</span><small>正在装订样书…</small></div>
+<div id="dragLabel" hidden></div><div id="intro"><span>纸 境</span><small>正在打开工作台…</small></div>
 <div id="notice" role="status" hidden></div>
 <div class="under"><div class="scale"><button id="minus" aria-label="缩小"><i data-icon="minus"></i></button><button id="zoom" title="重置缩放">100%</button><button id="plus" aria-label="放大"><i data-icon="plus"></i></button><i class="line"></i><button id="reset" title="复位 (R)" aria-label="复位"><i data-icon="reset"></i></button></div>
 <div class="paging"><button id="prev" aria-label="向前翻" title="向前翻 (←)"><i data-icon="prev"></i></button><span id="position"></span><button id="next" aria-label="向后翻" title="向后翻 (→)"><i data-icon="next"></i></button></div>
