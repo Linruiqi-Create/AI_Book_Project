@@ -15,7 +15,7 @@ function page(i){
  function conch(x,y,w,angle){c.save();c.translate(x,y);c.rotate(angle);const h=w*shell.height/shell.width;c.shadowColor='#1b103844';c.shadowBlur=32;c.shadowOffsetY=24;c.drawImage(shell,-w/2,-h/2,w,h);c.restore()}
  if(i===1){
   fill('#edeaff','#bbb8ee');text('FIELD  JOURNAL     /     OCEANIC  FORMS',67,75,20,sans,ink,3,'600');text('VOL.  01',928,75,21,sans,ink,3,'600','right');line(65,103,935,103);
-  text('TIDAL',46,365,311,serif,ink,-12);text('潮',866,226,74,cn,ink,0,600);text('汐',866,323,74,cn,ink,0,600);
+  text('TIDAL',50,355,272,serif,ink,-12);text('潮',866,226,74,cn,ink,0,600);text('汐',866,323,74,cn,ink,0,600);
   conch(508,798,854,-.28);
   line(65,1278,935,1278);text('海 洋 自 然 图 志',66,1348,33,cn,ink,4,600);text('36°  N    —    120°  E',930,1345,21,sans,ink,2,'500','right');
  }else if(i===13){

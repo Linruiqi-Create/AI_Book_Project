@@ -1,3 +1,6 @@
+import {Studio} from './studio.js';
+import {tide} from './tide.js';
+let studio;
 import {Book} from './book.js';
 import {plan,imposed,sizes,examples} from './order.js';
 import {sample,painted,loadArt,miniature} from './art.js';
@@ -12,7 +15,7 @@ const pressPair=()=>imposed(p)[leaf][reverse];
 const copies=()=>Math.max(1,Math.min(999,Math.trunc(+$('copies').value)||1));
 const size=()=>$('size').value;
 const baseName=()=>src.name.replace(/\.pdf$/i,'');
-function flash(message,ms=2300){clearTimeout(timer);$('notice').textContent=message;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,ms)}
+function flash(message,ms=2300){if(studio?.active){studio.say(message);return}clearTimeout(timer);$('notice').textContent=message;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,ms)}
 function progress(text){$('progress').textContent=text;$('progress').hidden=!text;loading=!!text}
 function action(label,ico,fn,id){const b=document.createElement('button');if(id)b.id=id;b.innerHTML=(ico?icon(ico):'')+label;b.onclick=fn;return b}
 function thumb(s,last=false){
@@ -145,8 +148,8 @@ function output(){
  on('saveTicket',()=>{save('\ufeff'+['纸境 · 装订工单',src.name,`原稿 ${p.n} 页 / 成册 ${p.total} 页 / ${q} 份`,`${size()} 左侧骑马钉（同纸自封面） / 每册 ${p.sheets} 张 / 共 ${p.sheets*q} 张 ${paper}`,`空白页位：${blanks}；封底：${p.slots.at(-1).source?'原稿 '+p.n:'空白'}`,`拼版 PDF：${paper} 横向，双面短边翻，实际大小；勿再次拼版。`,'',...imposed(p).map((faces,i)=>`纸张 ${i+1}（成册页位，左 | 右）　正 ${faces[0].map(s=>s.slot).join(' | ')}　背 ${faces[1].map(s=>s.slot).join(' | ')}`)].join('\r\n'),baseName()+'-装订工单.txt','text/plain');$('sent').textContent='已生成本次装订工单。'});
 }
 async function accept(file){
- if(!file||loading)return;if($('dialog').open)close();progress('正在读取 PDF…');
- try{const data=await readBook(file,progress);load(data);flash(`已导入 ${data.n} 页 · ${p.extra?'需补 '+p.extra+' 页':'页数正好'}`)}
+ if(!file||loading)return;if(studio?.active)studio.stop();if($('dialog').open)close();progress('正在读取 PDF…');
+ try{const data=await readBook(file,progress);$('copies').value=1;$('size').value='A5';load(data);if(studio?.active){studio.open();studio.edit()}flash(`已导入 ${data.n} 页 · ${p.extra?'需补 '+p.extra+' 页':'页数正好'}`)}
  catch(e){flash(e.message.slice(0,108)||'无法读取文件',6500)}finally{progress('');$('file').value=''}
 }
 function bind(){
@@ -167,7 +170,7 @@ function bind(){
  $('protect').onchange=()=>{if(p.fixed&&!$('protect').checked)move(false);else{p=plan(p.n,p.fixed,$('protect').checked);settings()}};
  on('help',()=>dialog('操作帮助','<p>拖入一本 2–64 页、48 MB 以内的普通 PDF。左侧骑马钉、同纸封面，每张对折纸容纳 4 页。</p><p>点右页向后翻，点左页向前翻，或直接拖动纸页。拖动桌面旋转，滚轮缩放。按 F 专注查看，R 复位，← / → 翻页。点击左上角示例可切换页数。</p><p>“拆页”核对阅读顺序，虚线与空白字样不会印出来。“拼版”显示每张纸的正反面。阅读版保留原尺寸；拼版按所选尺寸等比适配，不加出血和爬移补偿。</p><p>有签名、表单或密码的文件请提供普通副本。文件只在本机处理，刷新后清除。</p>'));
  on('close',close);$('dialog').onclick=e=>{if(e.target===$('dialog'))close()};
- document.onkeydown=e=>{if(loading||$('dialog').open||e.target.matches('input,select')||e.ctrlKey||e.metaKey)return;
+ document.onkeydown=e=>{if(studio?.active||loading||$('dialog').open||e.target.matches('input,select')||e.ctrlKey||e.metaKey)return;
    if(e.key==='ArrowLeft')jump(-1);if(e.key==='ArrowRight')jump(1);if(e.key.toLowerCase()==='r')book?.reset();if(e.key.toLowerCase()==='f')$('wide').click();if(e.key==='Escape'){stopIntro();document.body.classList.remove('focus')}
  };
 }
@@ -180,6 +183,22 @@ async function start(){
     frame:v=>{$('amount').value=Math.round(v*100);$('amount').style.setProperty('--fill',100*v+'%')},finish:()=>{$('again').innerHTML=icon('replay')+'<span>重演</span>'}
   });
  }else el.hidden=true;
- bind();load(sample());document.body.classList.remove('loading');
+ bind();const initial=await tide();
+ function change(fixed,protect=p.protect){
+   p=plan(src.n,fixed,protect);$('protect').checked=protect;
+   if(book){book.s.size=({A4:1.07,A5:1,A6:.82})[size()];book.s.fix=Number(p.fixed);book.s.turn=book.s.open=0;book.tweens={};book.draw()}
+   selected=1;mode='bound';settings();
+ }
+ function sampleOrder(){$('size').value='A5';$('copies').value=20;load(initial)}
+ sampleOrder();
+ if(book){
+  const studioReturn=action('装订预演','prev',()=>{if(!busy)studio.open()},'studioReturn');document.querySelector('header').prepend(studioReturn);
+  studio=new Studio({state:()=>({src,p,size:size(),q:copies()}),dialog,close,output,sample:sampleOrder,revise:fixed=>change(fixed),
+   work:tab=>{book.resize();stopIntro();if(tab)switchMode(tab);else go(1,'bound')},
+   apply:(q,format,protect)=>{$('size').value=format;$('copies').value=q;change(protect&&p.fixed,protect)},
+   raw:async()=>{close();progress('正在生成原稿…');try{save(await makeFile(initial,plan(13),'A5','source'),'潮汐-原稿.pdf')}finally{progress('')}}
+  });studio.open();
+ }
+ document.body.classList.remove('loading');
 }
 start().catch(e=>{$('intro').textContent='打开失败：'+e.message;console.error(e)});
