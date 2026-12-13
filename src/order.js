@@ -1,18 +1,23 @@
-// A slot is one side in reading order. The folding rule applies to this self-cover booklet only.
+// Stable ids travel with content; slot numbers refer to positions after binding.
 export const examples=[12,13,14,16,17];
-export function plan(n,move=false) {
-  if(!examples.includes(n)) throw new RangeError('未知示例');
-  const sheets=Math.ceil(n/4), total=sheets*4, extra=total-n;
-  const fixed=move && extra>0;
+export const sizes={A5:[148.5,210,'A4'],A4:[210,297,'A3'],A6:[105,148.5,'A5']};
+export function plan(n,move=false,protect=true){
+  if(!Number.isInteger(n)||n<2||n>64)throw new RangeError('请选择 2–64 页的小册子');
+  const sheets=Math.ceil(n/4),total=sheets*4,extra=total-n;
+  const fixed=!!move&&extra>0,back=fixed?total:n;
   const slots=Array.from({length:total},(_,i)=>{
-    const slot=i+1;
-    const source=slot<n ? slot : slot===(fixed?total:n) ? n : null;
-    const id=source || (fixed ? slot+1 : slot);
-    return {id,slot,source,kind:!source?'blank':source===n?'back':slot===1?'front':'body'};
+    const slot=i+1,source=slot<n?slot:slot===back?n:null,id=source||(fixed?slot+1:slot);
+    return {slot,source,id,kind:!source?'blank':source===n?'back':slot===1?'front':'body'};
   });
-  return {n,sheets,total,extra,fixed,slots,valid:slots.at(-1).source===n,back:fixed?total:n};
+  return {n,sheets,total,extra,fixed,back,slots,protect,valid:!protect||back===total};
 }
-export function ticket(p,confirmed) {
-  if(!p.valid || confirmed!==true) return null;
-  return {name:'山海之间 · 社团纪念册', binding:'左侧骑马钉 · 双面 · 同纸自封面',size:'A5',original:p.n,sheets:p.sheets,total:p.total,back:p.back,blanks:p.slots.filter(s=>!s.source).map(s=>s.slot)};
+export function imposed(p){
+  return Array.from({length:p.sheets},(_,i)=>{
+    const lo=2*i,hi=p.total-1-lo;
+    return [[p.slots[hi],p.slots[lo]],[p.slots[lo+1],p.slots[hi-1]]];
+  });
+}
+export function ticket(p,confirmed,settings={}){
+  if(!p.valid||!confirmed)return null;
+  return {original:p.n,total:p.total,sheets:p.sheets,back:p.back,blanks:p.slots.filter(s=>!s.source).map(s=>s.slot),...settings};
 }
