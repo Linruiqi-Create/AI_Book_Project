@@ -1,3 +1,4 @@
+import {aiDialog} from './aiDialog.js';
 import {numberOf} from './intent.js';
 import {propose,stats,layout,files,replaceFile} from './planner.js';
 import {archive,unarchive} from './project.js';
@@ -40,17 +41,21 @@ export function assistant(api){
    root.append(row);
   }
  }
- function preview(result){
+ function preview(result,revise){
   const {jobs,notes,review}=result;
   dialog('核对排法',`<div id="proposal"><div class="sumLine"><b id="sumText"></b><small>应用后可撤销</small></div><div id="planJobs"></div><div id="planNotes"></div><div id="pending"></div><label id="reviewCheck" hidden><input id="reviewed" type="checkbox"> 我会另行处理以上待确认项</label><button class="dark" id="applyPlan">应用到工作台</button><button class="sub" id="reviseRequest">修改要求</button></div>`);
   $('sumText').textContent=`${jobs.length} 项任务 · 共 ${tally(jobs)} 张纸`;
+  if(result.source){
+   $('proposal').prepend(node('div',result.source+'　·　用纸 '+result.before+' → '+result.after+' 张','aiSummary'),node('div',result.message,'aiQuote'));
+  }
   rows($('planJobs'),jobs);
   for(const n of notes)$('planNotes').append(node('div','✓  '+n));
   if(review.length){
    $('pending').append(node('b','没有自动完成'));for(const r of review)$('pending').append(node('div',r));
    $('reviewCheck').hidden=false;$('applyPlan').disabled=true;$('reviewed').onchange=e=>$('applyPlan').disabled=!e.target.checked;
   }
-  $('reviseRequest').onclick=()=>{close();bar.focus()};
+  $('reviseRequest').onclick=revise||(()=>{close();bar.focus()});
+  if(!revise&&bar.value.trim())$('proposal').append(button('让 AI 重新整理',openAIPlan,'sub'));
   $('applyPlan').onclick=()=>{close();apply(result,true);bar.value='';status('');flash(`已整理 ${jobs.length} 项 · 共 ${tally(jobs)} 张纸，可撤销`,2700)};
  }
  function submit(){
@@ -153,6 +158,8 @@ export function assistant(api){
   catch(e){flash(e.message,5000)}finally{progress('')}
  };
  $('openWork').onclick=()=>$('projectFile').click();$('projectFile').onchange=e=>{const f=e.target.files[0];if(f)open(f);e.target.value=''};
+ const openAIPlan=aiDialog(api,preview,submit);
+ $('aiAssist').onclick=openAIPlan;
  $('sendRequest').onclick=submit;$('suggest').onclick=examples;$('taskFiles').onclick=materials;$('runAll').onclick=()=>delivery();
  bar.oninput=()=>status('');bar.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}};
  start.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('file').click()}};

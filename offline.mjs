@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 const text=file=>readFileSync(file,'utf8');
 const data=(file,type)=>`data:${type};base64,${readFileSync(file).toString('base64')}`;
 const imports={};
-for(const path of ['vendor/three.core.min.js','vendor/three.module.min.js','vendor/pdf.min.js','src/order.js','src/art.js','src/book.js','src/icons.js','src/pdf.js','src/orderDialog.js','src/intent.js','src/tide.js','src/arrival.js','src/materials.js','src/correct.js','src/reader.js','src/word.js','src/editor.js','src/fold.js','src/revision.js','src/proof.js','src/dispatch.js','src/planner.js','src/project.js','src/assistant.js','src/main.js']){
+for(const path of ['vendor/three.core.min.js','vendor/three.module.min.js','vendor/pdf.min.js','src/order.js','src/art.js','src/book.js','src/icons.js','src/pdf.js','src/orderDialog.js','src/intent.js','src/tide.js','src/arrival.js','src/materials.js','src/correct.js','src/reader.js','src/word.js','src/editor.js','src/fold.js','src/revision.js','src/proof.js','src/dispatch.js','src/planner.js','src/project.js','src/aiProtocol.js','src/aiPlan.js','src/aiDialog.js','src/assistant.js','src/main.js']){
  const source=text(path).replace(/(['"])(?:\.\/|\.\.\/vendor\/)([\w.-]+\.js)\1/g,"'pv/$2'");
  imports['pv/'+path.split('/').at(-1)]='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 }

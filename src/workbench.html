@@ -18,7 +18,7 @@
  <p>粘贴老师的通知，或直接拖入需要打印的文件。</p>
  <div class="briefBox"><textarea id="initialBrief" rows="2" maxlength="3000" aria-label="打印要求" placeholder="例如：报告 A4 双面印三份，封面背面留白，评分表单独印一张"></textarea>
  <div><button id="readBrief" title="从 TXT 或 MD 读取要求"><i data-icon="order"></i>读取要求文本</button><button id="pickFile"><i data-icon="upload"></i>选择文件</button></div></div>
- <small>PDF、DOCX、图片、文本　·　最多 64 页 / 48 MB　·　仅在本机处理</small>
+ <small>PDF、DOCX、图片、文本　·　最多 64 页 / 48 MB　·　文件留在本机 · 导入后可选 AI 整理</small>
  <button id="trySample">试用示例文件 <i data-icon="next"></i></button></div>
  <button id="reopenFan" title="重播开场" aria-label="重播开场"><i data-icon="replay"></i></button>
 </section><div id="labels"></div><div id="flat" hidden></div>
@@ -29,7 +29,7 @@
 <div class="paging"><button id="prev" aria-label="向前翻" title="向前翻 (←)"><i data-icon="prev"></i></button><span id="position"></span><button id="next" aria-label="向后翻" title="向后翻 (→)"><i data-icon="next"></i></button></div>
 <div id="handle"><button id="flip" class="sub" hidden><i data-icon="turn"></i>翻到背面</button><label id="slide"><i data-icon="layers"></i><input id="amount" aria-label="拆页程度" type="range" value="0" min="0" max="100"></label></div></div>
 </section>
-<section id="commandDock"><div id="assistantError" role="status" hidden></div><div class="commandLine"><button id="suggest" title="常用指令和上次要求" aria-label="常用指令"><img src="./src/mark.svg" width="21" height="21"><span id="pageScope"></span><i data-icon="down"></i></button><textarea rows="1" maxlength="3000" id="request" aria-label="告诉纸境怎么处理" placeholder="告诉纸境怎么改，比如「这页移到最前面」「改成两份」"></textarea><button id="sendRequest" title="回车执行，Shift + 回车换行">整理 <i data-icon="rightLong"></i></button></div></section>
+<section id="commandDock"><div id="assistantError" role="status" hidden></div><div class="commandLine"><button id="suggest" title="常用指令和上次要求" aria-label="常用指令"><img src="./src/mark.svg" width="21" height="21"><span id="pageScope"></span><i data-icon="down"></i></button><textarea rows="1" maxlength="3000" id="request" aria-label="告诉纸境怎么处理" placeholder="告诉纸境怎么改，比如「这页移到最前面」「改成两份」"></textarea><button id="aiAssist" title="用豆包或其他 AI 理解复杂要求" aria-label="AI 整理打印要求"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M8 2Q9 9 16 10Q9 11 8 18Q7 11 0 10Q7 9 8 2M16 0Q16.4 3.6 20 4Q16.4 4.4 16 8Q15.6 4.4 12 4Q15.6 3.6 16 0"/></svg>AI<span> 整理</span></button><button id="sendRequest" title="回车执行，Shift + 回车换行">本地<span>整理</span> <i data-icon="rightLong"></i></button></div></section>
 <div id="editTools" aria-label="编辑纸页">
  <div class="toolbar"><button id="historyBack" title="撤销 Ctrl+Z" aria-label="撤销编辑"><i data-icon="undo"></i></button><button id="historyNext" title="重做 Ctrl+Y" aria-label="重做编辑"><i data-icon="undo"></i></button><em></em>
  <button id="insert" title="在指定位置插入文件或空白页"><i data-icon="plus"></i>插页</button><button id="duplicate" title="复制选中的页面"><i data-icon="layers"></i>复制</button><button id="removePage" title="移除选中的页面，可撤销"><i data-icon="close"></i>删页</button><em></em>
@@ -53,7 +53,7 @@
 <button id="track" title="从选中页找到实际印张 · T"><span class="trackGlyph"><i data-icon="sheet"></i></span><span><b>追页打样</b><small id="trackHint"></small></span><i data-icon="next"></i></button>
 <button id="markPrinted" title="用当前排版作为之后补印的对照">标记已印版本</button><div id="diagram"></div>
 <button id="fix" class="orange"></button><div id="follow"></div><div id="pageChecks" hidden></div><p id="fit" hidden></p></div>
-<footer><i data-icon="lock"></i>文件只在本机处理</footer></aside></main>
+<footer><i data-icon="lock"></i>原文件保留在本机</footer></aside></main>
 <div id="drop" hidden><i data-icon="upload"></i>松开以加入文件</div><div id="progress" role="status" hidden>正在读取文件…</div>
 <input type="file" hidden id="briefFile" accept=".txt,.md"><input type="file" hidden id="projectFile" accept=".paperverse"><input type="file" hidden id="replacementFile" accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp">
 <input id="addFiles" type="file" hidden multiple accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp">

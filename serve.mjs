@@ -1,10 +1,15 @@
+import {arkService} from './ark.mjs';
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 const types={html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',woff2:'font/woff2',webp:'image/webp'};
 const port=Number(process.argv[2]||4173);
+const ark=arkService();
 http.createServer(async(req,res)=>{
-  const pathname=new URL(req.url,'http://localhost').pathname;
+  let pathname;
+  try{pathname=new URL(req.url,'http://localhost').pathname}catch{return res.writeHead(400).end()}
+  if(pathname==='/api/plan')return ark(req,res);
+  res.setHeader('X-Frame-Options','DENY');
   const file=pathname==='/'?'index.html':pathname.slice(1);
   if(/^(index\.html|(?:src|vendor|assets)\/[\w.-]+\.(?:js|css|svg|png|woff2|webp))$/.test(file)) {
     try {

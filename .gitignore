@@ -3,3 +3,7 @@ node_modules/
 *.docx
 Paperverse-Handoff.md
 *.log
+
+.env
+.env.*
+!.env.ark.example
