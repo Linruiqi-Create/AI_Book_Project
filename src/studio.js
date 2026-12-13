@@ -13,7 +13,7 @@ export class Studio{
   const root=this.root=document.createElement('section');root.id='studio';root.innerHTML=`
    <div class="haze"></div><div class="sthead"><div class="sig">${stamp}<strong>纸境</strong><span>Paperverse</span></div>
     <div class="sttabs"><button id="live" class="current">${icon('layers')}装订预演</button><button id="toDesk">${icon('book')}印前工作台</button></div>
-    <div class="sttools"><button id="choose">${icon('upload')}导入 PDF</button><button id="stHelp" title="操作帮助" aria-label="操作帮助">${icon('help')}</button></div></div>
+    <div class="sttools"><button id="choose">${icon('upload')}换文件</button><button id="stHelp" title="操作帮助" aria-label="操作帮助">${icon('help')}</button></div></div>
    <div id="theatre"><div id="glow"></div><div class="orbital"></div><canvas id="folio" aria-label="可旋转和展开的实体印张"></canvas><div class="pin" id="sink"></div><div class="pin" id="pickup"></div>
    <button id="compare">${icon('layers')}整单对比</button><div id="lens"><button id="near" aria-label="放大">${icon('plus')}</button><button id="far" aria-label="缩小">${icon('minus')}</button><span></span><button id="refocus" title="重置视角" aria-label="重置视角">${icon('reset')}</button></div>
    <div id="cue">${icon('drag')}<span id="cueText">拖动旋转 · 滚轮缩放</span></div></div>
@@ -120,7 +120,7 @@ export class Studio{
   h('run',this.running?pause+'暂停预演':!valid&&t>=.61?icon('move')+'修复并重新装订':valid&&t>.94?icon('download')+'确认并导出':play+(t>.01?'继续预演':'开始预演'));
   h('secondary',fixed?icon('undo')+'撤销修复':!valid&&t<.61?'直接定位':'查看拼版');h('playPause',this.running?pause:play);
  }
- files(){this.leaveWall();this.stop();this.api.dialog('当前原稿','<p id="activeFile"></p><button class="dark" id="replaceFile">选择新的 PDF</button><button class="sub" id="sampleTide">装入《潮汐》示例订单</button><button class="sub" id="saveTide">下载《潮汐》原稿</button>');txt('activeFile',this.src.name+' · '+this.p.n+' 页');click('replaceFile',()=>{this.api.close();$('file').click()});click('sampleTide',async()=>{this.api.close();await this.api.sample();this.message=brief;this.open()});click('saveTide',()=>this.api.raw())}
+ files(){this.leaveWall();this.stop();this.api.dialog('当前原稿','<p id="activeFile"></p><button class="dark" id="replaceFile">选择新文件</button><button class="sub" id="sampleTide">装入《潮汐》示例订单</button><button class="sub" id="saveTide">下载《潮汐》原稿</button>');txt('activeFile',this.src.name+' · '+this.p.n+' 页');click('replaceFile',()=>{this.api.close();$('file').click()});click('sampleTide',async()=>{this.api.close();await this.api.sample();this.message=brief;this.open()});click('saveTide',()=>this.api.raw())}
  edit(){
   this.leaveWall();this.stop();const api=this.api;
   api.dialog('核对顾客要求',`<p id="fileCheck"></p><textarea id="messages" aria-label="顾客原话" placeholder="粘贴同一份小册子的顾客原话，例如：A5 印 30 本。改成 20 本，末页做封底。"></textarea><p id="found"></p>

@@ -7,44 +7,57 @@ import {Book} from './book.js';
 import {plan,imposed,sizes,examples} from './order.js';
 import {sample,painted,loadArt,miniature} from './art.js';
 import {icon} from './icons.js';
-import {readBook,makeFile,save,rotateSource} from './pdf.js';
+import {makeFile,save} from './pdf.js';
+import {correct} from './correct.js';
+import {records,compose,newBlank,shifted,revised,fresh,importSet,paperPlan,printCanvas,unsafe,isPunch} from './materials.js';
+const past=[],future=[];
+let insertAt=0,proofs=[],conflicts=[],savedBook=false;
+const binding=()=>$('binding').value,margin=()=>Number($('margin').value);
+const bindName=()=>$('binding').selectedOptions[0].textContent;
+const buildPlan=(n,fixed=false,protect=$('protect').checked)=>paperPlan(n,fixed,protect,binding());
 const $=id=>document.getElementById(id),on=(id,fn)=>$(id).onclick=fn;
 let src,p,book,mode='bound',selected=1,leaf=0,reverse=0,zoom=1,busy=false,operation=0,loading=false,timer,thumbnails=[];
 const blank=painted('blank',0,440),zero=n=>String(n).padStart(2,'0');
-const face=s=>s.source?src.pages[s.source-1]:blank;
+const face=s=>s.source?proofs[s.source-1]:blank;
 const current=()=>p.slots[selected-1];
 const pressPair=()=>imposed(p)[leaf][reverse];
 const copies=()=>Math.max(1,Math.min(999,Math.trunc(+$('copies').value)||1));
 const size=()=>$('size').value;
-const baseName=()=>src.name.replace(/\.pdf$/i,'');
+const baseName=()=>src.name.replace(/\.[^.]+$/,'');
 function flash(message,ms=2300){if(studio?.active){studio.say(message);return}clearTimeout(timer);$('notice').textContent=message;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,ms)}
 function progress(text){$('progress').textContent=text;$('progress').hidden=!text;loading=!!text}
 function action(label,ico,fn,id){const b=document.createElement('button');if(id)b.id=id;b.innerHTML=(ico?icon(ico):'')+label;b.onclick=fn;return b}
 function thumb(s,last=false){
  const b=document.createElement('button');b.className=s.kind+(s.slot===p.total?' end':'');b.dataset.slot=s.slot;
  const el=miniature(thumbnails[s.source||0],120);
- const orig=s.source?'原稿 '+s.source:'补入空白页';b.title=`成册 ${s.slot} · ${orig}`;
- const suffix=last?(s.slot===p.total?' 封底':s.source===p.n?' 末页':''):'';
- b.append(el,zero(s.slot)+suffix);b.onclick=()=>go(s.slot,mode==='impose'?'impose':'bound');return b;
+ b.title=s.source?labelOf(src.items[s.source-1]):'自动补白 · 按装订方式计算';
+ if(!last){b.draggable=!!s.source;b.ondragstart=e=>{if(!s.source||busy)return e.preventDefault();e.dataTransfer.setData('application/x-paperverse',String(s.slot));e.dataTransfer.effectAllowed='move'};
+ b.ondragover=e=>{if(e.dataTransfer.types.includes('application/x-paperverse')){e.preventDefault();b.classList.add('landing')}};b.ondragleave=()=>b.classList.remove('landing');
+ b.ondrop=e=>{b.classList.remove('landing');const from=+e.dataTransfer.getData('application/x-paperverse');if(from){e.stopPropagation();e.preventDefault();reorder(from,s.slot)}}}
+
+ const suffix=last&&!p.binding?(s.slot===p.total?' 封底':s.source===p.n?' 末页':''):'';
+ b.append(el,zero(s.slot)+suffix);b.onclick=()=>go(s.slot,last?'bound':mode);return b;
 }
 function usage(){
  const q=copies();$('less').disabled=q<=1;$('more').disabled=q>=999;
+ const loose=binding()!=='book'||p?.binding;document.querySelector('.toggle').hidden=!!loose;$('punchSetting').hidden=!isPunch(binding());$('mm').textContent=margin()+' mm';
+ if(loose){$('usage').textContent=p?`单面 · 每份 ${p.n} 页 · 共 ${q*p.n} 张 ${size()}`:`单面按原序打印 · ${size()} · 每页一张纸`;return}
  if(!p){$('usage').textContent='每张 '+sizes[size()][2]+' 纸对折成 4 页，导入后计算用纸量。';return}
  $('usage').innerHTML=`每册 <b>${p.total}</b> 页 · ${p.sheets} 张纸　共 <b>${q*p.sheets}</b> 张 ${sizes[size()][2]}`;
 }
 function setPosition(){
  const s=current(),spread=selected>1&&selected<p.total?Math.floor(selected/2)*2:0;
- $('position').textContent=mode==='impose'?`第 ${leaf+1} / ${p.sheets} 张`:mode==='exploded'?`第 ${selected} / ${p.total} 页`:spread?`${zero(spread)} – ${zero(spread+1)} / ${p.total}`:selected===1?'封面 · 01':'封底 · '+p.total;
+ $('position').textContent=p.binding?`第 ${selected} / ${p.n} 页`:mode==='impose'?`第 ${leaf+1} / ${p.sheets} 张`:mode==='exploded'?`第 ${selected} / ${p.total} 页`:spread?`${zero(spread)} – ${zero(spread+1)} / ${p.total}`:selected===1?'封面 · 01':'封底 · '+p.total;
  $('mapping').textContent=s.source?`原稿 ${s.source} → 第 ${selected} 页`:`第 ${selected} 页 · 补白`;
  $('prev').disabled=busy||(mode==='impose'?leaf===0:selected===1);$('next').disabled=busy||(mode==='impose'?leaf===p.sheets-1:selected===p.total);
- $('guide').textContent=mode==='impose'?'点纸张翻面　·　虚线为折痕':mode==='exploded'?'点选书页核对　·　拖动滑杆收拢':book?'拖动书页翻页　·　拖动桌面旋转':'平面预览 · 点击缩略图选页';
+ $('guide').textContent=mode==='impose'?'点纸张翻面　·　虚线为折痕':mode==='exploded'?'拖起任意原稿页，移到目标位置':p.binding?'点选下方纸页 · 拆页可拖动排序':book?'拖动书页翻页　·　拖动桌面旋转':'平面预览 · 点击缩略图选页';
  const marks=mode==='impose'?pressPair().map(t=>t.slot):[selected];
  for(const b of $('film').children)b.classList.toggle('chosen',marks.includes(+b.dataset.slot));
  const target=$('film').children[selected-1];if(target){const a=target.getBoundingClientRect(),b=$('film').getBoundingClientRect();if(a.right>b.right-5||a.left<b.left+5)$('film').scrollLeft=target.offsetLeft-$('film').children[0].offsetLeft-b.width/2+target.clientWidth/2}
- $('pageEdit').hidden=!src.original||!s.source||mode==='impose'||busy;
+ syncTools();$('pageEdit').hidden=!s.source||mode==='impose'||busy;
  if(!$('pageEdit').hidden){$('rotatePage').querySelector('span').textContent='旋转第 '+s.source+' 页';$('restorePage').hidden=!src.edits.has(s.source)}
  book?.select(selected);
- if(!book){$('flat').replaceChildren(...(mode==='bound'?[s]:p.slots.slice(-Math.min(16,p.total))).map(t=>thumb(t)));$('flat').classList.toggle('single',mode==='bound')}
+ if(!book){$('flat').replaceChildren(...(mode==='bound'?[s]:p.slots).map(t=>thumb(t)));$('flat').classList.toggle('single',mode==='bound')}
 }
 function printView(){
  const pair=imposed(p)[leaf];
@@ -65,8 +78,8 @@ function tabs(){
 }
 function settings(){
  const {valid,extra,total,n,fixed}=p;
- $('count').textContent=`原稿 ${n} 页 · 补 ${extra} 页`;
- const stripX=$('film').scrollLeft;$('film').replaceChildren(...p.slots.map(s=>thumb(s)));$('film').scrollLeft=stripX;
+ $('count').textContent=p.binding?`${n} 页 · 按原序`:`原稿 ${n} 页 · 补 ${extra} 页`;
+ const stripX=$('film').scrollLeft;document.querySelector('.legend span').textContent=p.binding?'打印页序':'成册页序';$('film').replaceChildren(...p.slots.map(s=>thumb(s)));$('film').scrollLeft=stripX;
  $('diagram').replaceChildren(...p.slots.slice(-4).map(s=>thumb(s,true)));
  document.body.classList.toggle('passed',valid&&!busy);
  $('badge').innerHTML=icon(busy?'move':valid?'check':'warn')+(busy?'正在调整':valid?'页序通过':'1 处待处理');
@@ -82,18 +95,32 @@ function settings(){
   else $('follow').append(action('查看封底','book',()=>go(total,'bound'),'seeBack'));
   if(extra&&!valid)$('follow').append(action('预览空白封底','book',()=>go(total,'bound'),'seeBack'));
  }else $('follow').append(action('取消调整','undo',cancelMove,'undo'));
+ const loose=!!p.binding;
+ $('impose').hidden=!!loose;$('studioReturn').hidden=!book||!!loose;$('again').hidden=!book||!!loose;
+ $('bound').lastChild.textContent=loose?'单页':'成册';$('diagram').hidden=$('follow').hidden=!!loose;
+ $('wordTip').hidden=!src.items.some(item=>/\.docx$/i.test(item.file));
+ if(loose){
+  const punch=isPunch(p.binding);
+  $('issue').textContent=conflicts.length?`${conflicts.length} 页可能被打穿`:punch?'打孔预览':'按页打印';
+  $('reason').textContent=punch?'左侧孔心距边 6 mm，孔径 6 mm。预览孔位不印刷。'+(conflicts.length?'建议增加留边。':'按留边等比缩放。'):'按当前顺序，每页印一张，单面不补白。';
+  $('badge').textContent=conflicts.length?'孔位风险':punch?'孔位已检查':'无需拼版';document.body.classList.toggle('passed',!conflicts.length);
+  main.innerHTML=conflicts.length?'留出 12 mm 装订边':'导出单页文件 '+icon('download');main.onclick=()=>{if(!conflicts.length)return output();$('margin').value=12;refreshStock()};
+ }
  showPageChecks();$('fit').hidden=!src.fit&&!src.notes;$('fit').textContent=(src.fit?'原稿比例与成品不同，拼版等比居中，留白不裁切。':'')+(src.notes?'检测到批注，拼版不含批注层。':'');
  for(const k of ['protect','amount','export','again','bound','exploded','impose','studioReturn','clearFile'])$(k).disabled=busy;
  if(!book)$('again').hidden=true;usage();tabs();
 }
 function stopIntro(){book?.stopIntro();$('again').innerHTML=icon('replay')+'<span>重演</span>'}
 function load(source,protect=true){
+ past.length=future.length=0;savedBook=false;
+ if(!source.items)source=compose(records(source),source);
+ if(source.n===1&&binding()==='book')$('binding').value='loose';
  opening?.stop();studio?.leaveWall();studio?.stop();document.body.classList.remove('empty','cinema','focus');$('notice').hidden=true;
  if(studio?.src&&studio.src!==source)studio.release();
  $('studioReturn').hidden=!book;book?.resize();
- ++operation;busy=false;stopIntro();src=source;thumbnails=[blank,...src.pages].map(c=>miniature(c));p=plan(src.n,false,protect);
+ ++operation;busy=false;stopIntro();src=source;p=buildPlan(src.n,false,protect);prepareProofs();
  $('protect').checked=protect;$('filename').textContent=src.name;$('filename').title=src.name;$('mobileName').textContent=src.name;
- $('example').innerHTML=(src.demo?'示例':'示例')+icon('down');
+ $('example').innerHTML='示例'+icon('down');
  selected=1;mode='bound';leaf=reverse=0;$('film').scrollLeft=0;book?.load(p);if(book)book.s.size=({A4:1.07,A5:1,A6:.82})[size()];settings();
 }
 function go(slot,target=mode){
@@ -102,7 +129,7 @@ function go(slot,target=mode){
  if(mode==='impose'){
    const list=imposed(p);leaf=list.findIndex(sheet=>sheet.flat().some(s=>s.slot===selected));reverse=Number(!list[leaf][0].some(s=>s.slot===selected));
  }else if(mode==='bound'){
-   if(last!=='bound')book?.reset();book?.turn(selected);book?.spread(0,740);
+   if(last!=='bound')book?.reset();if(!p.binding)book?.turn(selected);book?.spread(0,740);
  }else if(last!=='exploded'||(book&&book.s.open<.98)){book?.reset();book?.spread(1,970)}
  if(last!==mode)settings();else tabs();
 }
@@ -118,7 +145,7 @@ function jump(dir){
  if(mode==='impose'){
    leaf=Math.min(p.sheets-1,Math.max(0,leaf+dir));selected=pressPair()[0].slot;tabs();return;
  }
- if(mode==='exploded')return go(selected+dir);
+ if(mode==='exploded'||p.binding)return go(selected+dir);
  const next=Math.floor(selected/2)+dir;
  go(next<=0?1:next>=p.total/2?p.total:next*2);
 }
@@ -142,58 +169,151 @@ async function download(kind){
  const source=src,state=p,format=size();
  try{
   progress('正在生成 PDF…');await new Promise(r=>setTimeout(r,35));
-  const bytes=await makeFile(source,state,format,kind);
-  save(bytes,baseName()+({read:`-阅读版-${state.total}页`,print:`-骑马钉-${sizes[format][2]}双面`,source:'-原稿'})[kind]+'.pdf');
+  const bytes=await makeFile(source,state,format,kind,margin());
+  save(bytes,baseName()+({read:`-阅读版-${state.total}页`,print:state.binding?`-单页-${format}`:`-骑马钉-${sizes[format][2]}双面`,source:'-原稿'})[kind]+'.pdf');
   const live=$('sent');if(live)live.textContent='已生成文件，请在浏览器下载列表中查看。';else flash('PDF 已生成');
  }catch(e){close();flash(`导出失败：${e.message.slice(0,80)}`,6500)}finally{progress('')}
 }
 function output(){
  if(busy||!src)return;stopIntro();
+ if(p.binding)return sheetOutput();
  if(!p.valid){document.body.classList.remove('focus');go(p.back,'exploded');flash('封底仍为空白。请修复，或关闭“保留末页作封底”。',4300);return}
  const paper=sizes[size()][2],q=copies(),blanks=p.slots.filter(s=>!s.source).map(s=>s.slot).join('、')||'无';
- dialog('确认并导出',`<p id="exportName"></p><div class="row"><span>成品 / 份数</span>${size()} · 左侧骑马钉 · ${q} 份</div><div class="row"><span>每册</span>${p.total} 页 · ${p.sheets} 张 ${paper} 纸</div><div class="row"><span>补空白页位</span>${blanks}</div><div class="row"><span>成册封底</span>${p.slots.at(-1).source?'原稿第 '+p.n+' 页':'空白'}</div><p>拼版已排好每张纸的正反面。选 ${paper} 横向、双面短边翻转，按实际大小打印 ${q} 份。不要再开启小册子排版。先试印一份。</p><button id="printFile" class="orange">${icon('download')}下载双面拼版 · ${paper}</button><button id="readFile" class="sub">${icon('book')}下载阅读版 · 保持原稿尺寸</button><button id="saveTicket" class="sub">${icon('order')}保存工单</button><p id="sent" role="status">${src.notes?'拼版不含批注。':''}两份 PDF 均只排一册，份数记在工单中。</p>`);
+ dialog('确认并导出',`<p id="exportName"></p><div class="row"><span>成品 / 份数</span>${size()} · 左侧骑马钉 · ${q} 份</div><div class="row"><span>每册</span>${p.total} 页 · ${p.sheets} 张 ${paper} 纸</div><div class="row"><span>补空白页位</span>${blanks}</div><div class="row"><span>成册封底</span>${p.slots.at(-1).source?'原稿第 '+p.n+' 页':'空白'}</div><p>拼版已排好每张纸的正反面。选 ${paper} 横向、双面短边翻转，按实际大小打印 ${q} 份。不要再开启小册子排版。先试印一份。</p><button id="printFile" class="orange">${icon('download')}下载双面拼版 · ${paper}</button><button id="readFile" class="sub">${icon('book')}下载阅读版 · 按成册页序</button><button id="saveTicket" class="sub">${icon('order')}保存工单</button><p id="sent" role="status">${src.notes?'拼版不含批注。':''}两份 PDF 均只排一册，份数记在工单中。</p>`);
  $('exportName').textContent=src.name+(src.edits?.size?' · 已调整 '+src.edits.size+' 页方向':'')+(src.flags?.length?' · 请核对标记页':'');on('readFile',()=>download('read'));on('printFile',()=>download('print'));
- on('saveTicket',()=>{save('\ufeff'+['纸境 · 装订工单',src.name,...Array.from(src.edits||[],([page,edit])=>'原稿第 '+page+' 页顺时针旋转 '+edit.turn*90+'°'),`原稿 ${p.n} 页 / 成册 ${p.total} 页 / ${q} 份`,`${size()} 左侧骑马钉（同纸自封面） / 每册 ${p.sheets} 张 / 共 ${p.sheets*q} 张 ${paper}`,`空白页位：${blanks}；封底：${p.slots.at(-1).source?'原稿 '+p.n:'空白'}`,`拼版 PDF：${paper} 横向，双面短边翻，实际大小；勿再次拼版。`,'',...imposed(p).map((faces,i)=>`纸张 ${i+1}（成册页位，左 | 右）　正 ${faces[0].map(s=>s.slot).join(' | ')}　背 ${faces[1].map(s=>s.slot).join(' | ')}`)].join('\r\n'),baseName()+'-装订工单.txt','text/plain');$('sent').textContent='已生成本次装订工单。'});
+ on('saveTicket',()=>{save('\ufeff'+['纸境 · 装订工单',src.name,...Array.from(src.edits||[],([page,edit])=>'原稿第 '+page+' 页顺时针旋转 '+edit.turn*90+'°'),`原稿 ${p.n} 页 / 成册 ${p.total} 页 / ${q} 份`,`${size()} 左侧骑马钉（同纸自封面） / 每册 ${p.sheets} 张 / 共 ${p.sheets*q} 张 ${paper}`,`空白页位：${blanks}；封底：${p.slots.at(-1).source?'原稿 '+p.n:'空白'}`,`拼版 PDF：${paper} 横向，双面短边翻，实际大小；勿再次拼版。`,'',...src.items.map((v,i)=>'文稿 '+(i+1)+' ← '+labelOf(v)+(v.patches.length?' · 已修字':'')),'',...imposed(p).map((faces,i)=>`纸张 ${i+1}（成册页位，左 | 右）　正 ${faces[0].map(s=>s.slot).join(' | ')}　背 ${faces[1].map(s=>s.slot).join(' | ')}`)].join('\r\n'),baseName()+'-装订工单.txt','text/plain');$('sent').textContent='已生成本次装订工单。'});
+}
+function labelOf(item){return item.file+(item.manual?'':' · 第 '+item.origin+' 页')}
+function prepareProofs(){
+ conflicts=[];proofs=src.pages.map((cv,i)=>{
+  if(!isPunch(p.binding))return cv;
+  const risk=unsafe(cv,size(),p.binding,margin());if(risk)conflicts.push({page:i+1});return printCanvas(cv,size(),p.binding,margin(),true,risk);
+ });thumbnails=[blank,...proofs].map(c=>miniature(c));
+}
+function syncTools(){
+ const s=current();const at=s.source||0;const item=src.items[at-1];
+ $('identity').textContent=item?`选中 ${at} / ${src.n}　·　${labelOf(item)}`:'自动补白 · 选择原稿页即可编辑';
+ $('identity').title=$('identity').textContent;
+ for(const id of ['movePage','duplicate','removePage','editText'])$(id).disabled=busy||!item;
+ $('movePage').disabled||=src.n===1;$('removePage').disabled||=src.n===1;$('duplicate').disabled||=src.n===64;
+ $('historyBack').disabled=busy||!past.length;$('historyNext').disabled=busy||!future.length;
+ $('findText').disabled=busy;$('insert').disabled=busy||src.n===64;$('binding').disabled=busy;$('binding').options[0].disabled=src.n===1;
+ $('mapping').textContent=item?`文稿 ${at} → 第 ${selected} 页`:`第 ${selected} 页 · 自动补白`;
+}
+function snapshot(){return {src,selected,fixed:p.fixed,backId:p.binding?savedBook:p.fixed&&src.items.at(-1).id,protect:$('protect').checked,binding:binding()}}
+function restore(state){
+ const message=studio?.message;
+ stopIntro();if(studio?.src)studio.scene.release();src=state.src;
+ if(studio){studio.src=src;studio.message=message||''}
+ $('binding').value=state.binding;$('protect').checked=state.protect;savedBook=state.backId===src.items.at(-1).id?state.backId:false;
+ p=buildPlan(src.n,!!savedBook&&state.protect,state.protect);
+ selected=Math.min(p.total,Math.max(1,state.selected));if(mode==='impose')mode='exploded';
+ prepareProofs();if(book){book.load(buildPlan(src.n,false,state.protect));book.s.fix=Number(p.fixed);book.s.turn=p.binding?0:Math.floor(selected/2);book.s.open=Number(mode==='exploded');book.s.size=({A4:1.07,A5:1,A6:.82})[size()]}
+ settings();
+}
+function refreshStock(){if(!src)return usage();restore(snapshot())}
+function historyStep(redo){const from=redo?future:past;if(!from.length||busy)return;(redo?past:future).push(snapshot());restore(from.pop());flash(redo?'已重做':'已撤销',1050)}
+function commit(items,at,msg){
+ if(!items.length||items.length>64||busy)return;
+ past.push(snapshot());if(past.length>24)past.shift();future.length=0;
+ const state=snapshot();state.src=compose(items,src);if(items.length===1&&state.binding==='book')state.binding='loose';
+ state.selected=state.fixed&&state.backId===items.at(-1).id&&at===items.length?Math.ceil(at/4)*4:at;
+ restore(state);flash(msg,1400);
+}
+function changePage(item,msg){const at=current().source;if(!at)return;const items=src.items.slice();items[at-1]=item;commit(items,at,msg)}
+function startCorrection(run){
+ const item=src.items[current().source-1];if(!item||busy)return;
+ stopIntro();correct(item,size(),next=>changePage(next,'已应用修字，可撤销'),run);
+}
+function findText(){
+ stopIntro();dialog('查找并修字',`<input id="query" type="search" autocomplete="off" placeholder="输入要找的字词" aria-label="查找文稿"><p id="hits" role="status"></p><div id="matches"></div>`);
+ const query=$('query'),list=$('matches');
+ const show=()=>{
+  list.replaceChildren();const key=query.value.trim().toLowerCase();let count=0;
+  if(key)for(const s of p.slots){
+   const item=src.items[s.source-1];if(!item)continue;
+   for(const run of [...(item.runs||[]),...item.patches]){
+    const at=run.text.toLowerCase().indexOf(key);if(at<0)continue;
+    const x=run.x+run.w/2,y=run.y+run.h/2;
+    if(item.patches.slice(item.patches.indexOf(run)+1).some(b=>b.cover&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h))continue;
+    count++;if(count>100)continue;
+    const b=document.createElement('button'),tag=document.createElement('b'),mark=document.createElement('mark');
+    tag.textContent=`第 ${s.slot} 页`;mark.textContent=run.text.slice(at,at+key.length);
+    b.append(tag,run.text.slice(Math.max(0,at-11),at),mark,run.text.slice(at+key.length,at+key.length+15));
+    b.title=labelOf(item);b.onclick=()=>{close();go(s.slot,'bound');startCorrection(run)};list.append(b);
+   }
+  }
+  $('hits').textContent=!key?'查找文字行和已改内容。扫描件或图片请直接框选修字。':count?`找到 ${count} 处${count>100?'，显示前 100 处':''} · 选择一行进入修字`:'未找到可读取的匹配文字。图片或扫描件可框选修字。';
+ };
+ query.oninput=show;query.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();list.firstChild?.click()}};show();query.focus();
 }
 function correctRotation(reset){
- const page=current().source;if(!src.original||!page||busy||loading)return;
- stopIntro();rotateSource(src,page,reset);thumbnails[page]=miniature(src.pages[page-1]);
- if(studio?.src===src)studio.scene.release();
- if(book){book.load(plan(src.n,false,p.protect));book.s.fix=Number(p.fixed);book.s.turn=Math.floor(selected/2);book.s.open=Number(mode==='exploded');book.s.size=({A4:1.07,A5:1,A6:.82})[size()]}
- settings();flash(reset?'已还原原稿第 '+page+' 页':'已顺时针旋转原稿第 '+page+' 页，导出时生效',1550);
+ const item=src.items[current().source-1];if(!item||busy||loading)return;
+ changePage(revised(item,{turn:reset?0:(item.turn+1)%4}),reset?'已还原方向':'已顺时针旋转 90°');
+}
+function reorder(from,to){
+ if(busy||!p.slots[from-1]?.source||!p.slots[to-1])return;
+ const a=p.slots[from-1].source,b=p.slots[to-1].source||src.n;
+ if(a===b)return;commit(shifted(src.items,a-1,b-1),b,`第 ${a} 页已移至第 ${b} 页`);
+}
+function insertItems(items,pos){const next=src.items.slice();next.splice(pos,0,...items);commit(next,pos+1,'已插入 '+items.length+' 页')}
+function placeDialog(adding){
+ const n=src.n,at=current().source||n;
+ dialog(adding?'插入页面':'移动第 '+at+' 页',`<label class="row">${adding?'插入后成为第':'移动后成为第'} <input id="place" type="number" min="1" max="${n+Number(adding)}" value="${adding?at+1:at}"> 页</label><p>${adding?'原有页面顺延。可一次选择多份文件。':'中间的页面自动让位。也可在拆页视图直接拖动。'}</p>`+(adding?'<button id="fileInsert" class="dark">插入文件</button><button class="sub" id="blankInsert">插入空白页</button>':'<button class="dark" id="placeNow">移动到这里</button>'));
+ $('place').required=true;
+ const choose=fn=>()=>{if(!$('place').reportValidity())return;const v=+$('place').value;close();fn(v)};
+ if(adding){on('blankInsert',choose(v=>insertItems([newBlank()],v-1)));on('fileInsert',choose(v=>{insertAt=v-1;$('addFiles').click()}))}
+ else on('placeNow',choose(v=>{if(v!==at)commit(shifted(src.items,at-1,v-1),v,'已移动到第 '+v+' 页')}));
+}
+function sheetOutput(){
+ const q=copies(),punch=isPunch(p.binding),info=punch?`左侧 ${p.binding==='two'?2:3} 孔，留边 ${margin()} mm，孔径 6 mm，孔心距左边 6 mm。`:'';
+ dialog('确认并导出',`<p id="exportName"></p><div class="row">${bindName()}<b>${size()} · ${q} 份</b></div><div class="row">每份 ${p.n} 张<b>共 ${q*p.n} 张</b></div><p>${info}按当前顺序单面印刷，不补白。${punch?'孔位仅用于预览，印刷版保留装订边。':''}</p><p id="sheetWarning"></p><button id="printFile" class="orange">下载印刷版 · ${size()}</button><button id="readFile" class="sub">下载阅读版 · 不加留边</button><button id="saveTicket" class="sub">保存工单</button><p id="sent">PDF 仅排一份，按实际大小打印。</p>`);
+ $('exportName').textContent=src.name;$('sheetWarning').textContent=conflicts.length?'孔位可能遮挡：第 '+conflicts.map(x=>x.page).join('、')+' 页。请核对。':'';
+ on('readFile',()=>download('read'));on('printFile',()=>download('print'));
+ on('saveTicket',()=>save('\ufeff'+[src.name,bindName(),`${size()} · ${q} 份 · 共 ${q*p.n} 张`,info,punch?'孔心距顶边：'+(p.binding==='two'?[.32,.68]:[.16,.5,.84]).map(v=>(sizes[size()][1]*v).toFixed(1)).join('、')+' mm':'',...src.items.map((v,i)=>(i+1)+' ← '+labelOf(v))].join('\r\n'),baseName()+'-工单.txt','text/plain'));
 }
 function showPageChecks(){
- const list=$('pageChecks');list.replaceChildren();list.hidden=!src.flags?.length;if(list.hidden)return;
- for(const [kind,label] of [['blank','疑似空白'],['landscape','横向页面'],['fit','比例不同']]){
-  const pages=src.flags.filter(f=>f.kind===kind);if(!pages.length)continue;
+ const list=$('pageChecks');list.replaceChildren();list.hidden=!src.flags?.length&&!conflicts.length;if(list.hidden)return;
+ for(const [kind,label] of [['hole','孔位压字'],['blank','疑似空白'],['landscape','横向页面'],['fit','比例不同']]){
+  const pages=kind==='hole'?conflicts:src.flags.filter(f=>f.kind===kind);if(!pages.length)continue;
   const row=document.createElement('div'),title=document.createElement('span');title.textContent=label;row.append(title);
   for(const {page} of pages){const b=action('第 '+page+' 页',null,()=>go(p.slots.find(s=>s.source===page).slot,'bound'));b.disabled=busy;row.append(b)}list.append(row);
  }
 }
 function emptyDesk(){
  ++operation;busy=false;stopIntro();studio?.stop();studio?.leaveWall();document.body.classList.remove('cinema','focus','passed');document.body.classList.add('empty');
- book?.clear();studio?.release();src=p=null;thumbnails=[];tideSource=null;mode='bound';selected=1;
+ past.length=future.length=0;proofs=[];conflicts=[];savedBook=false;$('binding').options[0].disabled=false;$('binding').value='book';$('margin').value=12;$('wordTip').hidden=true;$('identity').textContent='';$('binding').disabled=false;book?.clear();studio?.release();src=p=null;thumbnails=[];tideSource=null;mode='bound';selected=1;
  for(const id of ['film','diagram','flat','labels','out','in','pageChecks','content','reason','issue','filename','fit','position','mapping','mobileName','follow','count','badge','fix','notice'])$(id).replaceChildren();
  $('filename').title='';$('file').value='';$('export').disabled=true;$('studioReturn').hidden=true;$('notice').hidden=true;$('copies').value=1;$('size').value='A5';$('protect').checked=true;usage();opening.play();
 }
 async function getTide(){return tideSource??=await tide()}
 async function sampleOrder(){
- progress('正在准备示例…');try{const data=await getTide();$('size').value='A5';$('copies').value=20;load(data);if(studio)studio.message=brief}
+ progress('正在准备示例…');try{const data=await getTide();$('size').value='A5';$('copies').value=20;$('binding').value='book';load(data);if(studio)studio.message=brief}
  catch(err){flash(err.message,4000)}finally{progress('')}
 }
-async function accept(file){
- if(!file||loading)return;if(studio?.active)studio.stop();if($('dialog').open)close();progress('正在读取 PDF…');
+async function accept(list,pos=null){
+ const files=Array.from(list);if(!files.length||loading||busy||$('corrector').open)return;
+ if(studio?.active)studio.stop();if($('dialog').open)close();progress('正在读取文件…');
  try{
-  const data=await readBook(file,progress);const protect=src?true:$('protect').checked;
-  if(src){$('copies').value=1;$('size').value='A5'}
-  load(data,protect);flash('已导入 '+data.n+' 页 · '+(p.extra?'需补 '+p.extra+' 页':'无需补白'),1850);
- }catch(e){flash(e.message.slice(0,108)||'无法读取文件',6500)}finally{progress('');$('file').value=''}
+  const data=await importSet(files,progress,pos===null?64:64-src.n);
+  if(pos!==null){insertItems(data.items,pos);return}
+  const protect=src?true:$('protect').checked;if(src){$('copies').value=1;$('size').value='A5';$('binding').value='book'}
+  load(data,protect);flash('已导入 '+data.n+' 页 · '+(p.extra?'需补 '+p.extra+' 页':'无需补白'),1600);
+ }catch(e){flash(e.message.slice(0,108)||'文件读取失败，原文稿已保留',5500)}finally{progress('');$('file').value=$('addFiles').value=''}
 }
 function bind(){
- on('import',()=>$('file').click());$('file').onchange=e=>accept(e.target.files[0]);
- window.addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer.types.includes('Files'))$('drop').hidden=false});
+ on('import',()=>$('file').click());$('file').onchange=e=>accept(e.target.files);$('addFiles').onchange=e=>accept(e.target.files,insertAt);
+ on('historyBack',()=>historyStep(false));on('historyNext',()=>historyStep(true));on('movePage',()=>placeDialog(false));on('insert',()=>placeDialog(true));
+ on('duplicate',()=>{const at=current().source;const {id,...data}=src.items[at-1];insertItems([fresh(data)],at)});
+ on('removePage',()=>{const at=current().source;commit(src.items.filter((_,i)=>i!==at-1),Math.min(at,src.n-1),'已删除第 '+at+' 页 · 可撤销')});
+ on('editText',()=>startCorrection());on('findText',findText);
+ $('binding').onchange=()=>{if(!src)return usage();const state=snapshot(),at=current().source||src.n;state.selected=binding()==='book'&&state.backId&&at===src.n?Math.ceil(src.n/4)*4:at;mode='bound';restore(state)};
+ let previewTimer;
+ $('margin').oninput=()=>{$('mm').textContent=margin()+' mm';clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if(src&&isPunch(p.binding)&&!loading)refreshStock()},120)};
+ $('margin').onchange=()=>{clearTimeout(previewTimer);refreshStock()};
+ window.addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer.types.includes('Files')){$('drop').lastChild.textContent=src&&!studio?.active?'松开以插入到当前页之后':'松开以导入文件';$('drop').hidden=false}});
  window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true});
- window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;accept(e.dataTransfer.files[0])});
+ window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;accept(e.dataTransfer.files,src&&!studio?.active?(current().source||src.n):null)});
  on('rotatePage',()=>correctRotation(false));on('restorePage',()=>correctRotation(true));
  on('pickFile',()=>$('file').click());on('clearFile',emptyDesk);
  on('trySample',()=>$('example').click());
@@ -206,14 +326,16 @@ function bind(){
  on('wide',()=>{document.body.classList.toggle('focus');$('wide').title=document.body.classList.contains('focus')?'退出专注预览':'专注预览'});
  on('again',()=>{if(!book||busy)return;if(book.s.intro<1){stopIntro();return}mode='bound';selected=1;book.tweens={};settings();book.intro();$('again').innerHTML=icon('next')+'<span>跳过</span>'});
  on('plus',()=>book.zoom(zoom+.1));on('minus',()=>book.zoom(zoom-.1));on('reset',()=>book?.reset());on('zoom',()=>book.zoom(1));
- $('amount').oninput=e=>{if(busy)return;stopIntro();const v=+e.target.value/100;const m=v?'exploded':'bound';book.spread(v,0);if(!v)book.turn(selected);if(mode!==m){mode=m;settings()}};
- $('size').onchange=()=>{if(!p)return usage();book?.animate('size',({A4:1.07,A5:1,A6:.82})[size()],460);usage();tabs()};
+ $('amount').oninput=e=>{if(busy)return;stopIntro();const v=+e.target.value/100;const m=v?'exploded':'bound';book.spread(v,0);if(!v&&!p.binding)book.turn(selected);if(mode!==m){mode=m;settings()}};
+ $('size').onchange=()=>{if(!p)return usage();if(p.binding)return refreshStock();book?.animate('size',({A4:1.07,A5:1,A6:.82})[size()],460);usage();tabs()};
  for(const [id,k] of [['less',-1],['more',1]])on(id,()=>{$('copies').value=copies()+k;usage()});
  $('copies').oninput=usage;$('copies').onchange=()=>{$('copies').value=copies();usage()};
  $('protect').onchange=()=>{if(!p)return;if(p.fixed&&!$('protect').checked)move(false);else{p=plan(p.n,p.fixed,$('protect').checked);settings()}};
- on('help',()=>dialog('操作帮助','<p>拖入一本 2–64 页、48 MB 以内的普通 PDF。左侧骑马钉、同纸封面，每张对折纸容纳 4 页。</p><p>点右页向后翻，点左页向前翻，或直接拖动纸页。拖动桌面旋转，滚轮缩放。按 F 专注查看，R 复位，← / → 翻页。点击左上角示例可切换页数。</p><p>“拆页”核对阅读顺序，虚线与空白字样不会印出来。“拼版”显示每张纸的正反面。阅读版保留原尺寸；拼版按所选尺寸等比适配，不加出血和爬移补偿。</p><p>有签名、表单或密码的文件请提供普通副本。文件只在本机处理，刷新后清除。</p>'));
+ on('help',()=>dialog('纸境 · 印前工作台','<p>一次选择多份 PDF、DOCX、图片或 TXT，按选择器返回顺序合并。总页数 1–64，单次不超过 48 MB。DOCX 正文重新排版，复杂样式请先转 PDF。</p><p>在拆页重排中拖动纸张，或直接拖底部缩略图。插页可以指定位置。拖入新文件会插在选中页后，顶部换文件会替换文稿。自动补白由装订方式决定。</p><p>Ctrl+F 查找文稿中的可读取文字，选择结果直接修字。图片和扫描件请用修字框选区域。修字页按图像输出。Ctrl+Z 撤销、Ctrl+Y 重做，Delete 删页。关闭或刷新清空当前工作。</p><p>骑马钉按四的倍数补白。散页和打孔按原顺序单面印刷。打孔仅为位置预览，不会打印孔洞。请先试印一份。</p>'));
  on('close',close);$('dialog').onclick=e=>{if(e.target===$('dialog'))close()};
- document.onkeydown=e=>{if(!src||studio?.active||loading||$('dialog').open||e.target.matches('input,select')||e.ctrlKey||e.metaKey)return;
+ document.onkeydown=e=>{if(!src||studio?.active||loading||busy||$('dialog').open||$('corrector').open||e.target.matches('input,select,textarea'))return;
+   if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==='f'){e.preventDefault();findText();return}if(k==='z'||k==='y'){e.preventDefault();historyStep(k==='y'||e.shiftKey)}return}
+   if(e.key==='Delete')$('removePage').click();
    if(e.key==='ArrowLeft')jump(-1);if(e.key==='ArrowRight')jump(1);if(e.key.toLowerCase()==='r')book?.reset();if(e.key.toLowerCase()==='f')$('wide').click();if(e.key==='Escape'){stopIntro();document.body.classList.remove('focus')}
  };
 }
@@ -221,7 +343,8 @@ async function start(){
  bind();usage();opening=arrival($('paperFan'));on('reopenFan',()=>opening.play());const el=$('scene');
  if(el.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})){
   book=new Book(el,$('labels'),{face,locked:()=>!src||busy||loading,slot:id=>p.slots.find(s=>s.id===id)?.slot,
-    pick:(id,v)=>{if(busy)return;const s=p.slots.find(x=>x.id===id);if(!s)return;if(v>.02){selected=s.slot;setPosition()}else jump(s.slot%2?1:-1)},
+    reorder,hover:(a,b)=>{const el=$('dragLabel');el.hidden=!a;if(a)el.textContent='第 '+a+' 页  →  '+(p.slots[b-1].source?'第 '+b+' 页':'移到末尾')},
+    pick:(id,v)=>{if(busy)return;const s=p.slots.find(x=>x.id===id);if(!s)return;if(p.binding||v>.02){if(p.binding&&v<.02)return;selected=s.slot;setPosition()}else jump(s.slot%2?1:-1)},
     zoom:z=>{zoom=z;$('zoom').textContent=Math.round(z*100)+'%'},
     frame:v=>{$('amount').value=Math.round(v*100);$('amount').style.setProperty('--fill',100*v+'%')},finish:()=>{$('again').innerHTML=icon('replay')+'<span>重演</span>'}
   });

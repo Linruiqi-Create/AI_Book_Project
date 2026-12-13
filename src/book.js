@@ -67,7 +67,7 @@ export class Book {
       tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());this.cache.set(key,tex);
     }return this.cache.get(key);
   }
-  clear(){this.tweens={};this.plan=null;this.labels.replaceChildren();
+  clear(){this.tweens={};this.plan=null;this.drag=null;this.labels.replaceChildren();
     for(const t of this.cache.values())t.dispose();this.cache.clear();
     for(const m of [...this.pages,...this.rims]){this.rig.remove(m);m.geometry.dispose();m.material.dispose()}
     this.pages=[];this.rims=[];this.renderer.clear();
@@ -77,7 +77,7 @@ export class Book {
     for(const side of plan.slots){
       const g=new T.PlaneGeometry(W,H,U,V);g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));
       const m=new T.Mesh(g,new T.MeshStandardMaterial({map:this.texture(side),roughness:.94,metalness:0,vertexColors:true}));
-      m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.userData=side;
+      m.castShadow=m.receiveShadow=true;m.material.alphaTest=.5;m.frustumCulled=false;m.userData=side;
       m.flag=document.createElement('div');this.labels.append(m.flag);this.rig.add(m);this.pages.push(m);
       if(side.slot%2===0){const edge=edgeMesh();edge.material.color.setHex([0xb7ad99,0xf0e8d7,0xdbd2c1,0xe7dece][this.rims.length%4]);this.rig.add(edge);this.rims.push(edge)}
     }
@@ -106,14 +106,15 @@ export class Book {
     }
     if(!this.plan)return;
     const s=this.s,op=s.open,f=s.fix,animated=s.intro<1,time=s.intro*4.65,leaves=this.plan.total/2;
+    const loose=!!this.plan.binding;
     const turn=animated?1-smooth((time-2.58)/1.69):s.turn;
-    const bookOpen=smooth(Math.min(turn,leaves-turn));
+    const bookOpen=loose?0:smooth(Math.min(turn,leaves-turn));
     const arrival=animated?smooth((time-.72)/3.93):1;
     const tx=mix(-W/2,W/2,smooth(turn)*.5+smooth(turn-leaves+1)*.5);
     const rig=this.rig;
     rig.rotation.set(mix(-.385+.184*bookOpen,-.13,op)+s.rx-.38*(1-arrival),mix(-.225+.20*bookOpen,-.025,op)+s.ry+.49*(1-arrival),mix(.164,.008,op)+s.rz-.151*bookOpen*(1-op)-.49*(1-arrival),'XYZ');
     const span=mix(3.96,6.42,bookOpen);
-    const scale=mix(Math.min(this.available/span,1.102+.015*bookOpen)*s.size*(.82+.18*arrival),Math.min(.916,this.available/6.56),op)*s.zoom;
+    const scale=mix(Math.min(this.available/span,1.102+.015*bookOpen)*s.size*(.82+.18*arrival),Math.min(.855,this.available/7.15),op)*s.zoom;
     // Allow vertical clearance as the reverse sides turn towards the camera.
     const standing=smooth(op/.19)*(1-smooth((op-.22)/.22));
     const fanFit=1-.13*Math.pow(Math.sin(PI*op),2)-.18*standing;
@@ -127,28 +128,40 @@ export class Book {
     const movingBack=f>0&&f<1;
     this.target.visible=movingBack;
     if(movingBack){const dest=this.layout(this.tweens.fix?.to===0?n:total);this.target.position.set(dest.x,dest.y,.045);this.target.material.opacity=.32*Math.sin(PI*f)}
-    const meshes=[];
+    const meshes=[];let settling=false;const drag=this.drag;
+    if(drag){this.target.visible=true;const dest=this.layout(drag.dest);this.target.position.set(dest.x,dest.y,.042);this.target.scale.setScalar(dest.width/1.18);this.target.material.opacity=.52}
+    else this.target.scale.setScalar(1);
     for(const page of this.pages){
       const side=page.userData, orig=side.id, final=orig<n?orig:orig===n?total:orig-1;
-      const slot=f>=.5?final:orig,index=Math.floor((slot-1)/2),even=slot%2===0;
+      const slot=f>=.5?final:orig,index=Math.floor((slot-1)/2),even=!loose&&slot%2===0;
+      const held=drag&&slot===drag.slot;
+      let dest=slot;
+      if(drag&&!held){if(slot>drag.slot&&slot<=drag.dest)dest--;if(slot<drag.slot&&slot>=drag.dest)dest++}
+      const delta=dest-(page.order??slot);page.order=(page.order??slot)+(Math.abs(delta)<.008?delta:delta*(reduced?1:.26));
+      if(Math.abs(delta)>.008)settling=true;
+      const glide=op>.99&&(drag||Math.abs(page.order-slot)>.001);
       const a=clamp(turn-index),wave=Math.sin(a*PI),ang=a*PI;
       const base=.016+Math.min(gap,.263/leaves)*mix(leaves-1-index,index,a);
       const fly=animated?1-smooth((time-(leaves-1-index)*1.76/(leaves-1))/1.26):0;
-      const start=this.layout(orig),end=this.layout(final);
+      let start=this.layout(orig),end=this.layout(final);
+      if(glide){const lo=Math.floor(page.order),hi=Math.ceil(page.order),u=page.order-lo,l=this.layout(lo),r=this.layout(hi);start=end={x:mix(l.x,r.x,u),y:mix(l.y,r.y,u),width:mix(l.width,r.width,u),z:.15+Math.abs(delta)*.02}}
+      if(held)start=end={...this.layout(drag.slot),x:drag.x,y:drag.y,z:.95,width:this.layout(drag.slot).width*1.12};
       const moving=orig===n&&n!==total?Math.sin(f*PI):0;
       const x=mix(start.x,end.x,f),y=mix(start.y,end.y,f)+moving*1.65;
       const z=mix(start.z,end.z,f)+moving*1.56;
       const cardScale=mix(start.width,end.width,f)/W*(1+moving*.13);
       const face=even?-1:1;
-      const rank=(slot-1)/(total-1), fan=2*rank-1;
+      const rank=(slot-1)/Math.max(1,total-1), fan=2*rank-1;
       const centerAngle=mix(ang,even?PI:0,unbind);
       const localScale=mix(mix(1,.534,unbind),cardScale,sort);
-      const spin=-fan*.39*unbind*(1-sort),cosSpin=Math.cos(spin),sinSpin=Math.sin(spin);
+      const spin=(held?-.075:0)-fan*.39*unbind*(1-sort),cosSpin=Math.cos(spin),sinSpin=Math.sin(spin);
       const cx=mix(mix(tx+Math.cos(ang)*W*.5,2.26*fan,unbind),x,sort);
       const cy=mix((.21-.74*fan*fan)*unbind,y,sort);
       const cz=mix(mix(base,.11+.84*rank,unbind),z,sort);
       const attr=page.geometry.attributes,points=attr.position,color=attr.color;
       const flip=PI*even;
+      const distance=slot-this.selected,rest=loose?Math.min(Math.abs(distance),7):0;
+      page.visible=!loose||op>.03||Math.abs(distance)<8;
       // Integrate the tangent along each row: the root stays on the spine, the tip lags.
       for(let v=0;v<=V;v++){
         const b=v/V,py=(.5-b)*H;
@@ -169,8 +182,12 @@ export class Book {
           const splitX=cx+cosSpin*lx-sinSpin*ly;
           const splitY=cy+sinSpin*lx+cosSpin*ly;
           const splitZ=(pz-base)*localScale+cz+Math.sin(PI*q)*.035*op+(.5-q)*.08*face*unbind*(1-sort);
-          points.setXYZ(idx,op?splitX-Math.sin(angle)*thickness*(1-op):bookX,op?splitY:bookY,op?splitZ+Math.cos(angle)*thickness*(1-op):bookZ);
-          const seam=(1-op)*(.40*Math.exp(-q*57)+.14*Math.exp(-Math.pow((q-.025)/.014,2)));
+          if(loose){
+            const offset=rest*.035;
+            points.setXYZ(idx,mix((q-.5)*W+offset,splitX,op),mix(py+offset,splitY,op),mix(.22-rest*.026+.042*Math.sin(q*PI),splitZ,op));
+          }else points.setXYZ(idx,op?splitX-Math.sin(angle)*thickness*(1-op):bookX,op?splitY:bookY,op?splitZ+Math.cos(angle)*thickness*(1-op):bookZ);
+          if(held)points.setZ(idx,points.getZ(idx)+.15*Math.sin(q*PI)*(.9+b*.5));
+          const seam=loose?0:(1-op)*(.40*Math.exp(-q*57)+.14*Math.exp(-Math.pow((q-.025)/.014,2)));
           const light=1-seam-.065*b-.025*q+.018*Math.sin(13*q+b);
           color.setXYZ(idx,light,light,light);
         }
@@ -179,37 +196,40 @@ export class Book {
       meshes[slot-1]=page;
       const flag=page.flag;flag.hidden=op<.92;
       if(!flag.hidden){
-        const special=orig>=n,focus=slot===this.selected;
-        flag.hidden=movingBack||(!special&&total>24);
-        flag.className=`flag ${special?'special':''} ${focus?'active':''} ${slot===total?'last':''}`;
-        const mark=slot===total?(side.kind==='back'?'封底 ✓':'空白封底'):side.kind==='back'?'原末页':side.kind==='blank'?'空白':'';
+        const special=!loose&&orig>=n,focus=slot===this.selected;
+        flag.hidden=movingBack||held||(!special&&total>24&&!focus);
+        flag.className=`flag ${special?'special':''} ${focus?'active':''} ${!loose&&slot===total?'last':''}`;
+        const mark=loose?'':slot===total?(side.kind==='back'?'封底 ✓':'空白封底'):side.kind==='back'?'原末页':side.kind==='blank'?'空白':'';
         const text=`${String(slot).padStart(2,'0')} ${mark}`;if(flag.textContent!==text)flag.textContent=text;
         flag.style.opacity=String(smooth((op-.92)*12.5));
         page.material.emissive.setHex(focus?0x200c03:0x000000);
       }else page.material.emissive.setHex(0);
     }
-    this.rims.forEach((m,i)=>{m.visible=op<.012&&(!animated||time>3.04);if(m.visible)m.updateRim(meshes[i*2].geometry.attributes.position,meshes[i*2+1].geometry.attributes.position)});
+    this.rims.forEach((m,i)=>{m.visible=!loose&&op<.012&&(!animated||time>3.04);if(m.visible)m.updateRim(meshes[i*2].geometry.attributes.position,meshes[i*2+1].geometry.attributes.position)});
     this.renderer.render(this.scene,this.camera);
     if(op>=.92)for(const page of this.pages){
       v3.fromBufferAttribute(page.geometry.attributes.position,V*(U+1)+U/2).applyMatrix4(rig.matrixWorld).project(this.camera);
       page.flag.style.left=`${(v3.x+1)*this.w*.5}px`;page.flag.style.top=`${(1-v3.y)*this.h*.5+4}px`;
     }
-    this.cb.frame(op,s.intro);if(Object.keys(this.tweens).length)this.draw();
+    this.cb.frame(op,s.intro);if(settling||Object.keys(this.tweens).length)this.draw();
   }
   layout(slot){
-    const small=this.plan.total-4;
-    if(slot<=small){
-      const rows=small<=8?1:small<=20?2:small<=36?3:4;
-      const cols=Math.ceil(small/rows),space=Math.min(1.2,6.1/cols),row=Math.floor((slot-1)/cols);
-      const w=Math.min(space*.8,2.46/(rows*1.414)*.865);
-      return {x:((slot-1)%cols-(cols-1)*.5)*space,y:2.51-(row+.5)*2.48/rows,z:.105+(slot%cols)*.005,width:w};
-    }
-    return {x:(slot-small-2.5)*1.55,y:small?-1.275:0,z:.29,width:1.255};
+    const count=this.plan.total;
+    const cols=Math.min(count,Math.ceil(Math.sqrt(count*1.72))),rows=Math.ceil(count/cols);
+    const dx=Math.min(6.67/cols,1.67),dy=Math.min(5.27/rows,2.57),row=Math.floor((slot-1)/cols);
+    const w=Math.min(dx*.84,(dy-.24)/1.414);
+    return {x:((slot-1)%cols-(cols-1)/2)*dx,y:((rows-1)/2-row)*dy+.11,z:.15,width:w};
+  }
+  pickPlane(e){
+    const rect=this.canvas.getBoundingClientRect(),ray=new T.Raycaster();
+    ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.camera);
+    ray.ray.applyMatrix4(this.rig.matrixWorld.clone().invert());
+    const v=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-.15),new T.Vector3());return v||new T.Vector3();
   }
   hit(e){
     const rect=this.canvas.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.camera);
-    return ray.intersectObjects(this.pages,false)[0]?.object.userData.id;
+    return ray.intersectObjects(this.pages.filter(page=>page.visible),false)[0]?.object.userData.id;
   }
   bind(){
     let down=null;
@@ -220,22 +240,28 @@ export class Book {
       for(const k of ['rx','ry','rz'])delete this.tweens[k];
       const hit=this.hit(e),slot=hit&&this.cb.slot(hit);
       const leaf=Math.round(this.s.turn);
-      const dir=!this.s.open&&slot?(slot%2?1:-1):0;
-      down={hit,dir,leaf,x:e.clientX,y:e.clientY,rx:this.s.rx,ry:this.s.ry,rz:this.s.rz,drag:false};
+      const dir=!this.plan.binding&&!this.s.open&&slot?(slot%2?1:-1):0;
+      down={hit,slot,dir,leaf,x:e.clientX,y:e.clientY,rx:this.s.rx,ry:this.s.ry,rz:this.s.rz,drag:false};
     };
     el.onpointermove=e=>{
-      if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
+      if(!down||!this.plan||this.cb.locked())return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
       if(Math.abs(dx)+Math.abs(dy)<5&&!down.drag)return;
       down.drag=true;
+      if(this.s.open>.985&&down.hit&&down.hit<=this.plan.n){
+        const point=this.pickPlane(e);let d=Infinity,dest=down.slot;
+        for(let i=1;i<=this.plan.total;i++){const at=this.layout(i),dist=Math.hypot(point.x-at.x,point.y-at.y);if(dist<d){dest=i;d=dist}}
+        this.drag={x:point.x,y:point.y,slot:down.slot,dest};this.cb.hover(down.slot,dest);this.draw();return;
+      }
       if(down.dir){
         const p=clamp(-dx*down.dir/Math.min(this.w*.54,this.h*.58));
         this.animate('turn',down.leaf+down.dir*p);return;
       }
       this.s.rx=clamp(down.rx+dy*.005,-.69,.78);this.s.ry=clamp(down.ry+dx*.003,-.73,1.06);this.s.rz=down.rz+dx*.0024;this.draw();
     };
-    el.onpointercancel=()=>{if(down?.dir)this.animate('turn',down.leaf,340);down=null};
+    el.onpointercancel=()=>{this.drag=null;this.cb.hover();this.draw();if(down?.dir)this.animate('turn',down.leaf,340);down=null};
     el.onpointerup=e=>{
-      const d=down;down=null;if(!d||this.cb.locked())return;
+      const d=down;down=null;const drag=this.drag;this.drag=null;this.cb.hover();this.draw();if(!d||this.cb.locked())return;
+      if(drag){const rect=el.getBoundingClientRect();if(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom)this.cb.reorder(drag.slot,drag.dest);return}
       if(d.drag&&d.dir){
         if(Math.abs(this.s.turn-d.leaf)>.29)this.cb.pick(d.hit,0);
         else this.animate('turn',d.leaf,340);

@@ -1,4 +1,5 @@
 const paths={
+type:'M3 6V4h18v2M12 4v16M8 20h8',
 upload:'M3 15v5h18v-5M12 16V3m-6 6 6-6 6 6',download:'M3 15v5h18v-5M12 3v13m-5-5 5 5 5-5',sheet:'M2 5h20v14H2zM12 5v2m0 4v2m0 4v2',turn:'M7 6H3l4-4M3 6h11a7 7 0 0 1 0 14H9', info:'M21 12A9 9 0 1 1 3 12a9 9 0 1 1 18 0M12 11v5m0-9v.2',
 
 order:'M5 4h3m8 0h3a1 1 0 0 1 1 1v16H4V4h1M8 3h8v4H8zM8 12h8m-8 4h5',
