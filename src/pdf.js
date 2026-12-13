@@ -39,6 +39,8 @@ async function samplePdf(source){
     const im=await doc.embedJpg(cv.toDataURL('image/jpeg',.957));
     const page=doc.addPage([148.5*pt,210*pt]);page.drawImage(im,{width:page.getWidth(),height:page.getHeight()});
   }
+  // embedPage copies resource references; materialize deferred JPEG streams first.
+  await doc.flush();
   return doc;
 }
 // An unscaled reading copy keeps text, vector paths, rotations and the input page sizes.

@@ -7,7 +7,10 @@ def pages(stem):
     path=base/(stem+'.pdf');arr=[]
     for i in range(1,len(PdfReader(path).pages)+1):
         cmd=['pdftoppm','-r','26','-cropbox','-png','-singlefile','-f',str(i),'-l',str(i),str(path)]
-        arr.append(Image.open(io.BytesIO(subprocess.check_output(cmd))).convert('RGB'))
+        run=subprocess.run(cmd,check=True,capture_output=True)
+        errors=[l for l in run.stderr.decode(errors='replace').splitlines() if 'No display font' not in l]
+        assert not errors,(stem,i,errors)
+        arr.append(Image.open(io.BytesIO(run.stdout)).convert('RGB'))
     return arr
 
 def ids(stem):
@@ -23,7 +26,7 @@ for stem,count,width,height in [('press11',6,420,297),('samplePrint',8,297,210),
 samples=pages('sampleRead');press=pages('samplePrint');real=pages('read11');proof=pages('press11')
 assert all(ImageStat.Stat(im).mean[0]>254.9 for im in samples[12:15]+[real[10]])
 for sheet,faces in enumerate(press):
-    ids2=[(15-sheet,sheet),(sheet+1,14-sheet)][sheet%2] if False else ([15-sheet,sheet] if sheet%2==0 else [sheet,15-sheet]);w=faces.width//2
+    ids2=([15-sheet,sheet] if sheet%2==0 else [sheet,15-sheet]);w=faces.width//2
     for j,idx in enumerate(ids2):
         side=faces.crop((w*j,0,w*(j+1),faces.height));error=sum(ImageStat.Stat(ImageChops.difference(side,samples[idx].resize(side.size))).mean)/3
         assert error<10,(j,idx,error)

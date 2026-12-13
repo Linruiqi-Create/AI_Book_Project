@@ -9,8 +9,10 @@ for(const path of ['vendor/three.core.min.js','vendor/three.module.min.js','vend
 const assets=Array.from({length:6},(_,i)=>data(`assets/flora${i}.webp`,'image/webp'));
 const worker=readFileSync('vendor/pdf.worker.min.js').toString('base64');
 const license=['THREE','PDFLIB','PDFJS'].map(s=>text('vendor/'+s+'-LICENSE.txt')).join('\n');
-const html=text('index.html').replaceAll('./src/mark.svg',data('src/mark.svg','image/svg+xml'))
+const html=text('src/workbench.html').replaceAll('./src/mark.svg',data('src/mark.svg','image/svg+xml'))
  .replace('<link rel="stylesheet" href="./src/style.css">',()=>`<style>${text('src/style.css').replace('grain.png',data('src/grain.png','image/png'))}</style>`)
  .replace('<script src="./vendor/pdf-lib.min.js"></script>',()=>`<script src="${data('vendor/pdf-lib.min.js','text/javascript')}"></script>`)
  .replace('<script type="module" src="./src/main.js"></script>',()=>`<!-- ${license} -->\n<script>window.paperArt=${JSON.stringify(assets)};window.paperWorker=URL.createObjectURL(new Blob([Uint8Array.from(atob('${worker}'),c=>c.charCodeAt(0))],{type:'text/javascript'}));</script><script type="importmap">${JSON.stringify({imports})}</script><script type="module">import 'pv/main.js'</script>`);
 mkdirSync('体验版',{recursive:true});writeFileSync('体验版/纸境.html',html);
+
+writeFileSync('index.html',html);
