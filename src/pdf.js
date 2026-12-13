@@ -103,7 +103,7 @@ export async function makeFile(source,p,size,mode,margin=0,onlySheet=null){
   const input=await assembled(material,size);
   if(mode==='source')return input.save();
   const {PDFDocument,PDFName,degrees}=pdf(),out=await PDFDocument.create();
-  out.setTitle('Paperverse / '+(mode==='print'?(p.binding?'Single sheets':'Saddle stitch'):'Reading copy'));
+  out.setTitle('Paperverse / '+(mode==='print'?(p.binding==='duplex'?'Duplex':p.binding?'Single sheets':'Saddle stitch'):'Reading copy'));
   if(mode==='read'){
     const pages=await out.copyPages(input,input.getPageIndices());
     const ref=pages.at(-1),{width,height}=ref.getCropBox();

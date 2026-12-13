@@ -23,7 +23,10 @@ export function ticket(p,confirmed,settings={}){
 }
 
 // One source of truth for the 3D proof, the page locator and the print download.
-export function stockSheets(p){return p.binding?p.slots.map(s=>[[s]]):imposed(p)}
+export function stockSheets(p){
+ if(p.binding==='duplex')return Array.from({length:p.sheets},(_,i)=>[[p.slots[2*i]],[p.slots[2*i+1]]]);
+ return p.binding?p.slots.map(s=>[[s]]):imposed(p);
+}
 export function locateSlot(sheets,number){
  for(const [sheet,faces] of sheets.entries())for(const [face,pair] of faces.entries()){
   const col=pair.findIndex(s=>s.slot===number);

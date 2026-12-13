@@ -1,6 +1,6 @@
 // A compact, local interpreter for one booklet order. Keep every override and its evidence.
 export const brief=`摄影社的《潮汐》印 30 本，做成 A5 骑马钉。\n用最终版，前一版不用了。\n最后一页一定要做封底。\n等等，改成 20 本，下午来拿。`;
-function numberOf(raw){
+export function numberOf(raw){
  if(/^\d+$/.test(raw))return Number(raw);
  const part=raw.replaceAll('两','二').replaceAll('〇','零');
  if(!/^(?:[一二三四五六七八九]百零?)?(?:[一二三四五六七八九]?十)?[一二三四五六七八九]?$/.test(part))return NaN;

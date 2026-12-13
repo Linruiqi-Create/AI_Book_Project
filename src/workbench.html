@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f9f6"><title>纸境 Paperverse · 印前工作台</title>
-<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/desk.css"><link rel="stylesheet" href="./src/edit.css"><link rel="stylesheet" href="./src/proof.css"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f9f6"><title>纸境 Paperverse · 打印助手</title>
+<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/desk.css"><link rel="stylesheet" href="./src/edit.css"><link rel="stylesheet" href="./src/proof.css"><link rel="stylesheet" href="./src/assistant.css"></head>
 <body class="empty">
 <header><div class="logo"><img width="34" height="34" src="./src/mark.svg" alt=""><strong>纸境</strong><b>Paperverse</b></div><i class="line"></i>
-<span class="deskName">印前工作台</span><div class="document"><i data-icon="file"></i><span id="filename"></span><button id="example" title="选择示例或下载示例 PDF">示例 <i data-icon="down"></i></button><button id="clearFile" title="关闭当前文件" aria-label="关闭当前文件"><i data-icon="close"></i></button></div>
-<nav><button id="orderDialog" hidden><i data-icon="order"></i>核对订单</button><button class="sub" id="import"><i data-icon="upload"></i>换文件</button><button id="export" class="dark" disabled><i data-icon="download"></i>导出文件</button><i class="line"></i><button id="help" aria-label="帮助" title="操作帮助"><i data-icon="help"></i></button></nav><input type="file" hidden multiple accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp" id="file"></header>
+<span class="deskName">打印助手</span><div class="document"><i data-icon="file"></i><span id="filename"></span><button id="example" title="选择示例或下载示例 PDF">示例 <i data-icon="down"></i></button><button id="clearFile" title="关闭当前文件" aria-label="关闭当前文件"><i data-icon="close"></i></button></div>
+<nav><button id="openWork"><i data-icon="file"></i>打开工程</button><button id="saveWork" title="下载可重新打开的工程"><i data-icon="download"></i>保存工程</button><button id="orderDialog" hidden><i data-icon="order"></i>核对订单</button><button class="sub" id="import" title="替换整个工作台。替换单个材料请点击右侧材料。"><i data-icon="upload"></i>换整稿</button><button id="export" class="dark" disabled><i data-icon="download"></i>导出</button><i class="line"></i><button id="help" aria-label="帮助" title="操作帮助"><i data-icon="help"></i></button></nav><input type="file" hidden multiple accept=".paperverse,.pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp" id="file"></header>
 <main><div id="desk">
 <section id="stage" aria-label="印前打样工作台">
 <div class="sun"></div><div class="ticks"></div>
@@ -14,10 +14,11 @@
 <section id="welcome" aria-label="导入原稿">
  <div id="opening" aria-hidden="true"><canvas id="paperFan"></canvas><img src="./src/mark.svg" alt="" hidden></div>
  <div id="paperMeasure"><span id="stockLabel"></span></div>
- <div class="entry"><h1>拖入要打印的文件</h1>
- <p>PDF、Word（DOCX）、图片和文本，可以一起放进来。</p>
- <button id="pickFile"><i data-icon="upload"></i>选择文件</button>
- <small>1–64 页　·　单次 48 MB　·　仅在本机处理</small>
+ <div class="entry"><h1>把文件和要求一起交给纸境</h1>
+ <p>粘贴老师的通知，或直接拖入需要打印的文件。</p>
+ <div class="briefBox"><textarea id="initialBrief" rows="2" maxlength="3000" aria-label="打印要求" placeholder="例如：报告 A4 双面印三份，封面背面留白，评分表单独印一张"></textarea>
+ <div><button id="readBrief" title="从 TXT 或 MD 读取要求"><i data-icon="order"></i>读取要求文本</button><button id="pickFile"><i data-icon="upload"></i>选择文件</button></div></div>
+ <small>PDF、DOCX、图片、文本　·　最多 64 页 / 48 MB　·　仅在本机处理</small>
  <button id="trySample">试用示例文件 <i data-icon="next"></i></button></div>
  <button id="reopenFan" title="重播开场" aria-label="重播开场"><i data-icon="replay"></i></button>
 </section><div id="labels"></div><div id="flat" hidden></div>
@@ -28,6 +29,7 @@
 <div class="paging"><button id="prev" aria-label="向前翻" title="向前翻 (←)"><i data-icon="prev"></i></button><span id="position"></span><button id="next" aria-label="向后翻" title="向后翻 (→)"><i data-icon="next"></i></button></div>
 <div id="handle"><button id="flip" class="sub" hidden><i data-icon="turn"></i>翻到背面</button><label id="slide"><i data-icon="layers"></i><input id="amount" aria-label="拆页程度" type="range" value="0" min="0" max="100"></label></div></div>
 </section>
+<section id="commandDock"><div id="assistantError" role="status" hidden></div><div class="commandLine"><button id="suggest" title="常用指令和上次要求" aria-label="常用指令"><img src="./src/mark.svg" width="21" height="21"><span id="pageScope"></span><i data-icon="down"></i></button><textarea rows="1" maxlength="3000" id="request" aria-label="告诉纸境怎么处理" placeholder="告诉纸境怎么改，比如「这页移到最前面」「改成两份」"></textarea><button id="sendRequest" title="回车执行，Shift + 回车换行">整理 <i data-icon="rightLong"></i></button></div></section>
 <div id="editTools" aria-label="编辑纸页">
  <div class="toolbar"><button id="historyBack" title="撤销 Ctrl+Z" aria-label="撤销编辑"><i data-icon="undo"></i></button><button id="historyNext" title="重做 Ctrl+Y" aria-label="重做编辑"><i data-icon="undo"></i></button><em></em>
  <button id="insert" title="在指定位置插入文件或空白页"><i data-icon="plus"></i>插页</button><button id="duplicate" title="复制选中的页面"><i data-icon="layers"></i>复制</button><button id="removePage" title="移除选中的页面，可撤销"><i data-icon="close"></i>删页</button><em></em>
@@ -35,17 +37,17 @@
  </div><div id="identity"></div>
 </div><section class="strip"><div id="mobileName"></div><div class="legend"><span>成册页序</span><span id="count"></span><b id="mapping"></b><span class="rightnote" id="guide">拖动书页翻页　·　拖动桌面旋转</span></div><div id="film"></div></section>
 </div>
-<aside><div class="panel"><div class="heading"><h1>装订设置</h1><select id="binding" aria-label="装订方式"><option value="book">骑马钉 · 双面</option><option value="loose">散页 · 单面</option><option value="two">左侧双孔 · 单面</option><option value="three">左侧三孔 · 单面</option></select></div>
-<div class="emptyChoices" role="group" aria-label="选择装订效果"><button data-type="book"><i data-icon="book"></i>骑马钉</button><button data-type="loose"><i data-icon="layers"></i>散页</button><button data-type="two"><i data-icon="bind"></i>双孔</button><button data-type="three"><i data-icon="bind"></i>三孔</button></div>
+<aside><section id="tasks" class="panel" hidden><div class="heading"><strong id="jobSummary"></strong><button id="runAll"></button></div><div id="jobTabs"></div><div class="taskOptions"><button id="taskFiles"></button><button id="compareLayouts">帮我选排法</button></div></section><div class="panel"><div class="heading"><h1>装订设置</h1><select id="binding" aria-label="装订方式"><option value="book">骑马钉 · 双面</option><option value="duplex">散页 · 双面</option><option value="loose">散页 · 单面</option><option value="two">左侧双孔 · 单面</option><option value="three">左侧三孔 · 单面</option></select></div>
+<div class="emptyChoices" role="group" aria-label="选择装订效果"><button data-type="book"><i data-icon="book"></i>骑马钉</button><button data-type="duplex"><i data-icon="sheet"></i>双面</button><button data-type="loose"><i data-icon="layers"></i>散页</button><button data-type="two"><i data-icon="bind"></i>双孔</button><button data-type="three"><i data-icon="bind"></i>三孔</button></div>
 <div class="options"><label>成品尺寸<span class="select"><select id="size" aria-label="成品尺寸"><option value="A5">A5 · 148.5 × 210 mm</option><option value="A4">A4 · 210 × 297 mm</option><option value="A6">A6 · 105 × 148.5 mm</option></select><i data-icon="down"></i></span></label>
 <label>印刷份数<span class="step"><button id="less" aria-label="减少份数"><i data-icon="minus"></i></button><input id="copies" aria-label="印刷份数" type="number" min="1" max="999" value="1"><button id="more" aria-label="增加份数"><i data-icon="plus"></i></button></span></label>
 <label id="punchSetting" hidden>左侧留边 <span><input id="margin" type="range" min="0" max="22" value="12"><output id="mm">12 mm</output></span></label>
 <label class="toggle"><span>保留末页作封底</span><input type="checkbox" id="protect" checked><i></i></label></div>
 <div id="usage"></div><p id="wordTip" hidden>DOCX 已按正文重排，请核对表格、图片和分页。保留原版式请使用 PDF。</p></div>
-<div class="panel walkthrough"><h1>导入后可以做什么</h1>
- <div><i data-icon="book"></i><section><b>三维组稿</b><p>拖动纸张排序，双击单页放大或并排对照。</p></section></div>
- <div><i data-icon="scan"></i><section><b>正文编辑</b><p>增删文字自动换行，另存为 Word，或在原图上局部修字。</p></section></div>
- <div><i data-icon="print"></i><section><b>装订检查</b><p>追踪每页印在哪张纸上，模拟折叠，单独补印。</p></section></div>
+<div class="panel walkthrough"><h1>纸境可以帮你</h1>
+ <div><i data-icon="book"></i><section><b>把要求排成打印任务</b><p>核对单双面和份数，把评分表等附件拆开印。</p></section></div>
+ <div><i data-icon="scan"></i><section><b>选中纸页，直接说怎么改</b><p>比如「在这页后面加一页空白」。也能拖页、修字、预览。</p></section></div>
+ <div><i data-icon="print"></i><section><b>按份排好，一次打印</b><p>检查留白和打孔位置，保存工程，下次只替换改过的材料。</p></section></div>
  </div><div class="panel preflight"><div class="heading"><h1>印前检查</h1><div id="badge"></div></div>
 <h2 id="issue"></h2><p id="reason"></p>
 <button id="track" title="从选中页找到实际印张 · T"><span class="trackGlyph"><i data-icon="sheet"></i></span><span><b>追页打样</b><small id="trackHint"></small></span><i data-icon="next"></i></button>
@@ -53,6 +55,7 @@
 <button id="fix" class="orange"></button><div id="follow"></div><div id="pageChecks" hidden></div><p id="fit" hidden></p></div>
 <footer><i data-icon="lock"></i>文件只在本机处理</footer></aside></main>
 <div id="drop" hidden><i data-icon="upload"></i>松开以加入文件</div><div id="progress" role="status" hidden>正在读取文件…</div>
+<input type="file" hidden id="briefFile" accept=".txt,.md"><input type="file" hidden id="projectFile" accept=".paperverse"><input type="file" hidden id="replacementFile" accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp">
 <input id="addFiles" type="file" hidden multiple accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp">
 <dialog id="tracer" aria-label="追页打样"></dialog><dialog id="reader" aria-label="高清预览"></dialog><dialog id="writer" aria-label="正文编辑"></dialog><dialog id="corrector"><div class="proofHead"><b>局部修字</b><span id="correctName"></span><button id="toWriter" class="sub">改用正文编辑</button><button id="cancelEdit" aria-label="取消修字"><i data-icon="close"></i></button></div>
 <div class="proofGrid"><div class="sheetScroll"><div id="proofPage"><canvas id="paperEdit"></canvas><div id="rect"></div></div></div>

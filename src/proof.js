@@ -6,7 +6,7 @@ import {icon} from './icons.js';
 import {isPunch,printCanvas} from './materials.js';
 const $=id=>document.getElementById(id),two=n=>String(n).padStart(2,'0');
 export function trace({src,p,selected,face,changes,format,margin,conflicts,filename,labelOf,visit,view,repair,punch}){
- const modal=$('tracer'),loose=!!p.binding,holes=isPunch(p.binding),stock=loose?format:sizes[format][2];
+ const modal=$('tracer'),duplex=p.binding==='duplex',loose=!!p.binding&&!duplex,holes=isPunch(p.binding),stock=p.binding?format:sizes[format][2];
  const canCompare=!p.valid||conflicts.length>0;
  let active=selected,state=p,stockMap=stockSheets(p),address,preview=false,saving=false,turned=0,initial=selected;
  const lab=s=>s.source?`第 ${s.slot} 页`:`${s.slot} · 补白`;
@@ -16,8 +16,8 @@ export function trace({src,p,selected,face,changes,format,margin,conflicts,filen
  <div class="traceSpace"><div class="proofStage">
  <div class="proofTop"><div><small>纸张定位</small><strong id="traceNumber"></strong></div><div class="proofSwitch" id="traceFaces" ${loose?'hidden':''}><button id="traceFront">正面</button><button id="traceReverse">背面</button></div><button id="traceReset" title="恢复视角">${icon('reset')}</button></div>
  <div class="foldArea"><div id="paperStage"></div><div id="tableHint"></div></div>
- <div class="proofBottom"><div id="foldControl" ${loose?'hidden':''}><button id="flatSheet">展开</button><input type="range" id="foldRatio" aria-label="折叠纸张" min="0" max="100" value="0"><button id="foldSheet">对折</button></div><div class="stepStock"><button id="stockPrev" aria-label="上一张纸">${icon('prev')}</button><span id="stockCount"></span><button id="stockNext" aria-label="下一张纸">${icon('next')}</button></div></div>
- </div><section class="tracePanel"><div class="proofIntro"><label for="tracePage">查找${loose?'打印':'成册'}页</label><div><input id="tracePage" type="number" min="1" max="${p.total}" required><span>/ ${p.total}</span><button id="goPage">定位 ${icon('rightLong')}</button></div></div>
+ <div class="proofBottom"><div id="foldControl" ${p.binding?'hidden':''}><button id="flatSheet">展开</button><input type="range" id="foldRatio" aria-label="折叠纸张" min="0" max="100" value="0"><button id="foldSheet">对折</button></div><div class="stepStock"><button id="stockPrev" aria-label="上一张纸">${icon('prev')}</button><span id="stockCount"></span><button id="stockNext" aria-label="下一张纸">${icon('next')}</button></div></div>
+ </div><section class="tracePanel"><div class="proofIntro"><label for="tracePage">查找${p.binding?'打印':'成册'}页</label><div><input id="tracePage" type="number" min="1" max="${p.total}" required><span>/ ${p.total}</span><button id="goPage">定位 ${icon('rightLong')}</button></div></div>
  <div id="traceSummary"><b id="traceLocation"></b><div id="traceOrigin"></div></div><div id="traceFacesList"></div>
  <div id="traceCompare" ${canCompare?'':'hidden'}><b id="traceIssue"></b><div id="traceText"></div><div class="proofSwitch"><button id="traceBefore">当前排法</button><button id="traceAfter">预看修复</button></div><button id="traceApply" hidden>应用到工作台</button></div>
  <div id="deltaSummary" ${changes?'':'hidden'}><b id="deltaTitle"></b><p id="deltaDesc"></p><button id="deltaJump">定位变化页</button></div>
@@ -51,7 +51,7 @@ export function trace({src,p,selected,face,changes,format,margin,conflicts,filen
   const {sheet,face:side,col}=address,faces=stockMap[sheet],s=state.slots[active-1];
   $('tracePage').value=active;$('traceNumber').textContent=`第 ${two(sheet+1)} 张`;
   $('stockCount').textContent=`${sheet+1} / ${state.sheets} 张`;$('stockPrev').disabled=!sheet;$('stockNext').disabled=sheet===state.sheets-1;
-  $('traceLocation').textContent=`第 ${active} 页 → 第 ${sheet+1} 张`+(loose?'':` · ${side?'背面':'正面'}${col?'右侧':'左侧'}`);
+  $('traceLocation').textContent=`第 ${active} 页 → 第 ${sheet+1} 张`+(loose?'':` · ${side?'背面':'正面'}${duplex?'':col?'右侧':'左侧'}`);
   $('traceOrigin').textContent=original(s);$('traceOrigin').title=original(s);
   $('traceFacesList').replaceChildren(...faces.map((pair,b)=>{
    const row=document.createElement('div'),label=document.createElement('span');label.textContent=b?'背面':'正面';row.append(label);
@@ -74,7 +74,7 @@ export function trace({src,p,selected,face,changes,format,margin,conflicts,filen
    $('deltaPrint').textContent='合并补印 '+indices.length+' 张 · PDF';
   }
   $('tracePrint').disabled=preview||!p.valid||saving||conflicts.length>0;$('tracePrint').querySelector('span').textContent=`仅补印第 ${sheet+1} 张 · PDF`;
-  $('traceInfo').textContent=preview?'当前仅预览修复。请先应用到工作台。':!p.valid?'请先确认封底排法，再补印。':conflicts.length?'请先核对孔位风险。':loose?`${stock} 单面，实际大小。`:`${stock} 横向，双面短边翻转，实际大小。`;
+  $('traceInfo').textContent=preview?'当前仅预览修复。请先应用到工作台。':!p.valid?'请先确认封底排法，再补印。':conflicts.length?'请先核对孔位风险。':duplex?`${stock} 纵向，双面长边翻转，实际大小。`:loose?`${stock} 单面，实际大小。`:`${stock} 横向，双面短边翻转，实际大小。`;
   $('traceRead').disabled=preview;
  }
  function select(n,reload=true,keep=false){
@@ -104,7 +104,7 @@ export function trace({src,p,selected,face,changes,format,margin,conflicts,filen
   try{
    const bytes=await makeFile(src,p,format,'print',margin,indices);
    save(bytes,`${filename.slice(0,70)}-补印${list.length>60?indices.length+'张':'第'+list+'张'}-${stock}.pdf`);
-   info.textContent=`已生成第 ${list} 张 · ${loose?'单面':'双面短边翻转'}`;
+   info.textContent=`已生成第 ${list} 张 · ${duplex?'双面长边翻转':loose?'单面':'双面短边翻转'}`;
   }catch(e){info.textContent='补印失败：'+e.message.slice(0,70)}finally{
    saving=false;if(info.isConnected){$('tracePrint').disabled=$('deltaPrint').disabled=preview}
   }

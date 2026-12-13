@@ -58,17 +58,17 @@ export function foldingTable(el,callbacks){
   paper=[];
  }
  function show(faces,active,initial,keepPose=false){
-  clear();loose=faces.length===1;focus=active;if(!keepPose){fold=loose?0:.12;tx=ty=0;zoom=1}turn=initial;
+  clear();loose=faces[0].length===1;focus=active;if(!keepPose){fold=loose?0:.12;tx=ty=0;zoom=1}turn=initial;
   for(const [b,pair] of faces.entries())for(let index=0;index<2;index++){
    const slot=pair[loose?0:index],side=(index===0?-1:1)*(b?-1:1),back=!!b;
    const g=new T.PlaneGeometry(W,H,U,V),uv=g.attributes.uv;
    for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){
     const u=i/U;
-    uv.setX(j*(U+1)+i,loose?.5+side*u*.5:index?u:1-u);
+    uv.setX(j*(U+1)+i,loose?.5+side*(back?-1:1)*u*.5:index?u:1-u);
    }
    const texture=new T.CanvasTexture(callbacks.face(slot));texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
    g.setAttribute('color',new T.BufferAttribute(new Float32Array(uv.count*3),3));
-   const material=new T.MeshStandardMaterial({side:loose?T.DoubleSide:(side>0)!==back?T.FrontSide:T.BackSide,map:texture,roughness:.98,vertexColors:true,alphaTest:.5});
+   const material=new T.MeshStandardMaterial({side:faces.length===1?T.DoubleSide:(side>0)!==back?T.FrontSide:T.BackSide,map:texture,roughness:.98,vertexColors:true,alphaTest:.5});
    const mesh=new T.Mesh(g,material);mesh.userData=slot;mesh.frustumCulled=false;rig.add(mesh);
    const tag=document.createElement('span');tag.textContent=callbacks.label(slot);tag.className='paperTag';el.append(tag);
    if(loose&&index)tag.style.display='none';paper.push({mesh,tag,slot,side,back});

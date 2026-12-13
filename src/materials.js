@@ -6,6 +6,11 @@ export const fresh=data=>({id:++serial,turn:0,flags:[],ratio:Math.SQRT1_2,patche
 export function records(data){return data.items||data.pages.map((base,i)=>fresh({base,file:data.name,origin:i+1,original:data.original,ratio:data.ratios?.[i]||Math.SQRT1_2,flags:data.flags?.filter(f=>f.page===i+1).map(f=>f.kind)||[],runs:data.runs?.[i]||[],notes:data.notes}))}
 export function paperPlan(n,fixed,protect,binding){
  if(binding==='book'&&n>1)return plan(n,fixed,protect);
+ if(binding==='duplex'){
+  const total=n+n%2;
+  return {binding,n,total,sheets:total/2,extra:total-n,back:n,fixed:false,protect:false,valid:true,
+   slots:Array.from({length:total},(_,i)=>({source:i<n?i+1:null,id:i+1,slot:i+1,kind:i<n?'body':'blank'}))};
+ }
  return {binding:binding==='book'?'loose':binding,n,total:n,sheets:n,extra:0,back:n,fixed:false,protect:false,valid:true,slots:Array.from({length:n},(_,i)=>({source:i+1,id:i+1,slot:i+1,kind:'body'}))};
 }
 export const isPunch=b=>b==='two'||b==='three';
@@ -71,6 +76,7 @@ export async function importSet(files,report,capacity=64){
  if(files.reduce((a,f)=>a+f.size,0)>48*1024**2)throw Error('一次导入的文件合计不能超过 48 MB。');
  const items=[];
  for(const file of files){
+  const start=items.length;
   const ext=file.name.split('.').pop().toLowerCase();report('正在排版 · '+file.name);
   if(ext==='pdf'||file.type==='application/pdf')items.push(...records(await readBook(file,report,capacity-items.length)));
   else if(['png','jpg','jpeg','webp','bmp'].includes(ext)){
@@ -79,6 +85,7 @@ export async function importSet(files,report,capacity=64){
    const blocks=ext==='docx'?await docx(file):(await file.text()).replace(/\r/g,'').split('\n').map(text=>({text}));
    items.push(...flow(blocks,file.name,capacity-items.length));
   }else throw Error('暂不支持 '+file.name+'。请用 DOCX、PDF、TXT 或图片。');
+  for(let i=start;i<items.length;i++)items[i].inputFile=file;
   if(items.length>capacity)throw Error('合并后超过 64 页，请减少文件或先删页。');
  }
  return compose(items,{name:files.length===1?files[0].name:'合并文稿 · '+files.length+' 个文件'});
