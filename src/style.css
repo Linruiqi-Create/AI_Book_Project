@@ -14,3 +14,6 @@ dialog{background:#1b2022;color:#eff2ee;border:1px solid #bde4da33;box-shadow:0 
 #labels .flag{padding:1px 5px;border-radius:4px}#labels .active{color:#a4f7dc;background:#225044da}#labels .flag.last{outline:1px solid currentColor;outline-offset:1px}#labels .special.active:not(.last){color:var(--warm);background:#53391e}.passed #labels .special.active:not(.last){color:var(--mint);background:#225044da}
 @media(max-width:600px){#viewName{font-size:11px;letter-spacing:0;gap:4px}#caption{font-size:10px}#caption:not(:empty){padding-left:7px}.flag{font-size:9px}#labels .flag{padding:0 2px}}
 @media(max-height:730px) and (min-width:901px){#viewName{top:1.9%}.flag{font-size:10px}}
+
+.loading aside,.loading .dockArea,.loading #viewName{visibility:hidden}
+#loading{display:none}.loading #loading{position:absolute;display:block;left:50%;top:44%;transform:translate(-50%,-50%);font:500 clamp(16px,1.8vw,28px) 'Noto Serif SC',SimSun,serif;letter-spacing:.23em;white-space:nowrap;color:#e2e6dc}

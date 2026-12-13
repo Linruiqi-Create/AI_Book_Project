@@ -138,3 +138,5 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   try{show=!sessionStorage.getItem('paperverse-intro');sessionStorage.setItem('paperverse-intro','1')}catch{}
   if(show)intro();
 }
+
+document.body.classList.remove('loading');

@@ -111,8 +111,10 @@ export class Book {
     rig.rotation.set(mix(-.49,-.21,op)+s.rx-.38*(1-arrival),mix(-.34,-.048,op)+s.ry+.49*(1-arrival),mix(.195,.008,op)+s.rz-.215*bookOpen*(1-op)-.49*(1-arrival),'XYZ');
     const span=mix(4.35,6.65,bookOpen);
     const scale=mix(Math.min(this.available/span,1.038)*s.size*(.82+.18*arrival),Math.min(this.mobile?.90:.945,this.available/6.05),op)*s.zoom;
-    const fanFit=1-.13*Math.pow(Math.sin(PI*op),2);
-    rig.scale.setScalar(scale*fanFit);rig.position.y=mix(this.mobile?.42:.45,.38,op)-.27*(1-arrival);
+    // Allow vertical clearance as the reverse sides turn towards the camera.
+    const standing=smooth(op/.19)*(1-smooth((op-.22)/.22));
+    const fanFit=1-.13*Math.pow(Math.sin(PI*op),2)-.18*standing;
+    rig.scale.setScalar(scale*fanFit);rig.position.y=mix(this.mobile?.42:.45,.38,op)-.27*(1-arrival)-.28*standing;
     this.floor.position.z=-.055-op*.22;this.floor.material.opacity=mix(.22,.38,op);
     this.soft.position.set(.09,-.14,-.048);this.soft.scale.set(W*1.42*(1+bookOpen),H*1.37,1);this.soft.material.opacity=(1-op)*.91*smooth(time/1.12);
     this.soft.visible=op<.995;
