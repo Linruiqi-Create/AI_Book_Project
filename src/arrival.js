@@ -1,3 +1,5 @@
+import {sizes} from './order.js';
+import {holes} from './materials.js';
 import * as T from '../vendor/three.module.min.js';
 // A folded paper sculpture, with no file or sample attached.
 export function arrival(canvas){
@@ -20,13 +22,51 @@ export function arrival(canvas){
    }
    const m=new T.Mesh(g,new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.76,vertexColors:true}));m.frustumCulled=false;rig.add(m);sheets.push({k,side,g});
  }
+ const stack=new T.Group();stage.add(stack);
+ const preview=document.createElement('canvas');preview.width=850;preview.height=1202;
+ const stockTexture=new T.CanvasTexture(preview);stockTexture.colorSpace=T.SRGBColorSpace;
+ const layers=[];
+ for(let i=0;i<7;i++){
+  const g=new T.PlaneGeometry(1,1,U,V),m=new T.Mesh(g,new T.MeshStandardMaterial({map:stockTexture,color:i===6?0xfffcfa:[0x6450c2,0x8370ce,0x9b8adf,0xafa0eb,0xcbbcf7,0xe0d8f9][i],alphaTest:.45,side:T.DoubleSide,roughness:.86}));
+  m.frustumCulled=false;layers.push(m);stack.add(m);
+ }
+ let settings='',format='A5',shift=0,fromShift=0,targetShift=0,changeAt=0,factor=1,fromFactor=1,targetFactor=1;
+ function set(type,size,gutter){
+  const next=[type,size,gutter].join(':');if(next===settings)return;
+  settings=next;format=size;fromShift=shift;targetShift=type==='book'?0:1;
+  fromFactor=factor;targetFactor={A4:1.08,A5:1,A6:.8}[size];changeAt=performance.now();
+  const c=preview.getContext('2d'),[w,h]=sizes[size],d=850/w;
+  c.fillStyle='#fffefa';c.fillRect(0,0,850,1202);
+  if(holes(type).length){
+   c.fillStyle='#ede9ff';c.fillRect(0,0,d*gutter,1202);
+   c.setLineDash([8,7]);c.strokeStyle='#8c72d6';c.lineWidth=2;c.beginPath();c.moveTo(d*gutter,0);c.lineTo(d*gutter,1202);c.stroke();c.setLineDash([]);
+   for(const y of holes(type)){
+    c.beginPath();c.arc(6*d,y*1202,3*d,0,2*Math.PI);c.strokeStyle='#715aa6';c.stroke();c.globalCompositeOperation='destination-out';c.fill();c.globalCompositeOperation='source-over';
+   }
+  }
+  c.fillStyle='#443579';c.font='bold 94px Arial';c.fillText(format,120,184);c.font='32px Arial';c.fillText(`${w} × ${h} mm`,124,245);
+  c.fillStyle='#afa1d7';c.fillRect(124,290,610,3);c.font='24px Arial';c.fillText('P A P E R V E R S E',123,1110);
+  stockTexture.needsUpdate=true;if(live)draw(changeAt);
+ }
  const still=matchMedia('(prefers-reduced-motion: reduce)');let start=0,id=0,live=false,tilt=0,turn=0;
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;eye.aspect=w/h;eye.updateProjectionMatrix();renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false);if(live)draw(performance.now())};
  function draw(now){
   cancelAnimationFrame(id);if(!live)return;
   const time=still.matches?3:Math.max(0,(now-start)/1000),a=ease(clamp(time/1.9));
+  const phase=still.matches?1:ease(clamp((now-changeAt)/670));shift=fromShift+(targetShift-fromShift)*phase;factor=fromFactor+(targetFactor-fromFactor)*phase;
+  rig.visible=shift<.999;stack.visible=shift>.001;
+  stack.rotation.set(-.45+tilt,-.28+turn,.18+(1-shift)*.5);
+  stack.position.set(-.27,.12,0);stack.scale.setScalar(shift*factor*Math.min(1,.85*eye.aspect));
+  if(stack.visible)for(const [n,m] of layers.entries()){
+   const z=n/6,attr=m.geometry.attributes.position;
+   for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){
+    const u=i/U,v=j/V;
+    attr.setXYZ(j*(U+1)+i,(u-.5)*3.05+(1-z)*(.86+v*.58),(.5-v)*4.31-(1-z)*.58,z*.51+.32*u*u*(1-z)+.13*Math.sin(u*Math.PI)+(1-shift)*u*.82);
+   }
+   attr.needsUpdate=true;m.geometry.computeVertexNormals();
+  }
   rig.rotation.set(.51+tilt+.22*(1-a),-.20+turn+.62*(1-a),.11-.22*(1-a),'XYZ');
-  rig.position.set(0,-.88-.2*(1-a),0);rig.scale.setScalar(Math.min(.94,.69*eye.aspect));
+  rig.position.set(0,-.88-.2*(1-a),0);rig.scale.setScalar(Math.min(.91,.69*eye.aspect)*factor*(1-shift));
   for(const {k,side,g} of sheets){
    const fraction=k/8,fall=1-ease(clamp((time-.063*k)/1.26)),fan=ease(clamp((time-.053*k)/1.48));
    const pos=g.attributes.position;
@@ -41,11 +81,11 @@ export function arrival(canvas){
    }
    pos.needsUpdate=true;g.computeVertexNormals();
   }
-  renderer.render(stage,eye);if(time<1.96)id=requestAnimationFrame(draw);
+  renderer.render(stage,eye);if(time<1.96||phase<1)id=requestAnimationFrame(draw);
  }
  const ro=new ResizeObserver(resize);ro.observe(canvas);
  const play=()=>{live=true;start=performance.now();resize()};
  canvas.onpointermove=e=>{if(still.matches||!live||e.pointerType!=='mouse')return;turn=(e.offsetX/canvas.clientWidth-.5)*.4;tilt=(e.offsetY/canvas.clientHeight-.5)*.16;draw(performance.now())};
  canvas.onpointerleave=()=>{turn=tilt=0;if(live)draw(performance.now())};
- play();return {play,stop(){live=false;cancelAnimationFrame(id)}};
+ play();return {play,set,stop(){live=false;cancelAnimationFrame(id)}};
 }

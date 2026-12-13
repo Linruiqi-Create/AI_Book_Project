@@ -21,3 +21,13 @@ export function ticket(p,confirmed,settings={}){
   if(!p.valid||!confirmed)return null;
   return {original:p.n,total:p.total,sheets:p.sheets,back:p.back,blanks:p.slots.filter(s=>!s.source).map(s=>s.slot),...settings};
 }
+
+// One source of truth for the 3D proof, the page locator and the print download.
+export function stockSheets(p){return p.binding?p.slots.map(s=>[[s]]):imposed(p)}
+export function locateSlot(sheets,number){
+ for(const [sheet,faces] of sheets.entries())for(const [face,pair] of faces.entries()){
+  const col=pair.findIndex(s=>s.slot===number);
+  if(col>=0)return {sheet,face,col};
+ }
+ throw new RangeError('找不到该页所在的纸张');
+}

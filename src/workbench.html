@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f9f6"><title>纸境 Paperverse · 印前工作台</title>
-<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/studio.css"><link rel="stylesheet" href="./src/desk.css"><link rel="stylesheet" href="./src/edit.css"></head>
+<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/studio.css"><link rel="stylesheet" href="./src/desk.css"><link rel="stylesheet" href="./src/edit.css"><link rel="stylesheet" href="./src/proof.css"></head>
 <body class="empty">
 <header><div class="logo"><img width="34" height="34" src="./src/mark.svg" alt=""><strong>纸境</strong><b>Paperverse</b></div><i class="line"></i>
 <span class="deskName">印前工作台</span><div class="document"><i data-icon="file"></i><span id="filename"></span><button id="example" title="选择示例或下载示例 PDF">示例 <i data-icon="down"></i></button><button id="clearFile" title="关闭当前文件" aria-label="关闭当前文件"><i data-icon="close"></i></button></div>
@@ -13,6 +13,7 @@
 <canvas id="scene"></canvas>
 <section id="welcome" aria-label="导入原稿">
  <div id="opening" aria-hidden="true"><canvas id="paperFan"></canvas><img src="./src/mark.svg" alt="" hidden></div>
+ <div id="paperMeasure"><span id="stockLabel"></span></div>
  <div class="entry"><h1>拖入要打印的文件</h1>
  <p>PDF、Word（DOCX）、图片和文本，可以一起放进来。</p>
  <button id="pickFile"><i data-icon="upload"></i>选择文件</button>
@@ -35,6 +36,7 @@
 </div><section class="strip"><div id="mobileName"></div><div class="legend"><span>成册页序</span><span id="count"></span><b id="mapping"></b><span class="rightnote" id="guide">拖动书页翻页　·　拖动桌面旋转</span></div><div id="film"></div></section>
 </div>
 <aside><div class="panel"><div class="heading"><h1>装订设置</h1><select id="binding" aria-label="装订方式"><option value="book">骑马钉 · 双面</option><option value="loose">散页 · 单面</option><option value="two">左侧双孔 · 单面</option><option value="three">左侧三孔 · 单面</option></select></div>
+<div class="emptyChoices" role="group" aria-label="选择装订效果"><button data-type="book"><i data-icon="book"></i>骑马钉</button><button data-type="loose"><i data-icon="layers"></i>散页</button><button data-type="two"><i data-icon="bind"></i>双孔</button><button data-type="three"><i data-icon="bind"></i>三孔</button></div>
 <div class="options"><label>成品尺寸<span class="select"><select id="size" aria-label="成品尺寸"><option value="A5">A5 · 148.5 × 210 mm</option><option value="A4">A4 · 210 × 297 mm</option><option value="A6">A6 · 105 × 148.5 mm</option></select><i data-icon="down"></i></span></label>
 <label>印刷份数<span class="step"><button id="less" aria-label="减少份数"><i data-icon="minus"></i></button><input id="copies" aria-label="印刷份数" type="number" min="1" max="999" value="1"><button id="more" aria-label="增加份数"><i data-icon="plus"></i></button></span></label>
 <label id="punchSetting" hidden>左侧留边 <span><input id="margin" type="range" min="0" max="22" value="12"><output id="mm">12 mm</output></span></label>
@@ -43,15 +45,16 @@
 <div class="panel walkthrough"><h1>导入后可以做什么</h1>
  <div><i data-icon="book"></i><section><b>三维组稿</b><p>拖动纸张排序，双击单页放大或并排对照。</p></section></div>
  <div><i data-icon="scan"></i><section><b>正文编辑</b><p>增删文字自动换行，另存为 Word，或在原图上局部修字。</p></section></div>
- <div><i data-icon="print"></i><section><b>装订检查</b><p>核对骑马钉封底，或查看打孔位置是否压住内容。</p></section></div>
+ <div><i data-icon="print"></i><section><b>装订检查</b><p>追踪每页印在哪张纸上，模拟折叠，单独补印。</p></section></div>
  </div><div class="panel preflight"><div class="heading"><h1>印前检查</h1><div id="badge"></div></div>
 <h2 id="issue"></h2><p id="reason"></p>
-<div id="diagram"></div>
+<button id="track" title="从选中页找到实际印张 · T"><span class="trackGlyph"><i data-icon="sheet"></i></span><span><b>追页打样</b><small id="trackHint"></small></span><i data-icon="next"></i></button>
+<button id="markPrinted" title="用当前排版作为之后补印的对照">标记已印版本</button><div id="diagram"></div>
 <button id="fix" class="orange"></button><div id="follow"></div><div id="pageChecks" hidden></div><p id="fit" hidden></p></div>
 <footer><i data-icon="lock"></i>文件只在本机处理</footer></aside></main>
 <div id="drop" hidden><i data-icon="upload"></i>松开以加入文件</div><div id="progress" role="status" hidden>正在读取文件…</div>
 <input id="addFiles" type="file" hidden multiple accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp">
-<dialog id="reader" aria-label="高清预览"></dialog><dialog id="writer" aria-label="正文编辑"></dialog><dialog id="corrector"><div class="proofHead"><b>局部修字</b><span id="correctName"></span><button id="toWriter" class="sub">改用正文编辑</button><button id="cancelEdit" aria-label="取消修字"><i data-icon="close"></i></button></div>
+<dialog id="tracer" aria-label="追页打样"></dialog><dialog id="reader" aria-label="高清预览"></dialog><dialog id="writer" aria-label="正文编辑"></dialog><dialog id="corrector"><div class="proofHead"><b>局部修字</b><span id="correctName"></span><button id="toWriter" class="sub">改用正文编辑</button><button id="cancelEdit" aria-label="取消修字"><i data-icon="close"></i></button></div>
 <div class="proofGrid"><div class="sheetScroll"><div id="proofPage"><canvas id="paperEdit"></canvas><div id="rect"></div></div></div>
 <div class="proofTools"><strong>在纸上选中要改的字</strong><p id="editHint"></p><label>替换文字<textarea id="replacement" placeholder="输入新文字，留空可擦除原字" rows="3"></textarea></label>
 <label>字体<select id="family"><option value="Microsoft YaHei">微软雅黑</option><option value="SimSun">宋体</option><option value="KaiTi">楷体</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option></select></label>

@@ -1,5 +1,5 @@
 import {area,records,paintPage} from './materials.js';
-import {imposed,sizes} from './order.js';
+import {stockSheets,sizes} from './order.js';
 const pt=72/25.4;
 const pdf=()=>globalThis.PDFLib;
 const fail=message=>{throw new Error(message)};
@@ -84,9 +84,23 @@ async function assembled(source,size){
  await doc.flush();return doc;
 }
 // An unscaled reading copy keeps text, vector paths, rotations and the input page sizes.
-export async function makeFile(source,p,size,mode,margin=0){
+export async function makeFile(source,p,size,mode,margin=0,onlySheet=null){
   if(!p.valid&&mode!=='source')fail('请先处理封底。');
-  const input=await assembled(source.items?source:{...source,items:records(source)},size);
+  let material=source.items?source:{...source,items:records(source)};
+  let faces;
+  if(mode==='print'){
+    const stock=stockSheets(p);
+    if(onlySheet===null)faces=stock.flat();
+    else{
+      const chosen=Array.isArray(onlySheet)?onlySheet:[onlySheet];
+      if(!chosen.length||chosen.some(i=>!Number.isInteger(i)||!stock[i]))fail('补印纸张不存在');
+      // Preserve blank sides. Render only the source pages actually on this sheet.
+      const indices=[];
+      faces=[...new Set(chosen)].sort((a,b)=>a-b).flatMap(i=>stock[i]).map(pair=>pair.map(s=>s.source?{...s,source:indices.push(s.source-1)}:s));
+      material={items:indices.map(i=>material.items[i]),pages:indices.map(i=>material.pages[i])};
+    }
+  }
+  const input=await assembled(material,size);
   if(mode==='source')return input.save();
   const {PDFDocument,PDFName,degrees}=pdf(),out=await PDFDocument.create();
   out.setTitle('Paperverse / '+(mode==='print'?(p.binding?'Single sheets':'Saddle stitch'):'Reading copy'));
@@ -98,7 +112,7 @@ export async function makeFile(source,p,size,mode,margin=0){
     const [w,h]=sizes[size].map(n=>n*pt);
     const loose=!!p.binding;
     const a=area(size,p.binding,margin);
-    for(const pair of loose?p.slots.map(s=>[s]):imposed(p).flat()){
+    for(const pair of faces){
       const wide=out.addPage([loose?w:w*2,h]);
       for(const [col,s] of pair.entries()){
         if(!s.source)continue;
