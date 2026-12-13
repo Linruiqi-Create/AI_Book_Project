@@ -1,0 +1,17 @@
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+const types={html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',woff2:'font/woff2'};
+const port=Number(process.argv[2]||4173);
+http.createServer(async(req,res)=>{
+  const pathname=new URL(req.url,'http://localhost').pathname;
+  const file=pathname==='/'?'index.html':pathname.slice(1);
+  if(/^(index\.html|(?:src|vendor)\/[\w.-]+\.(?:js|css|svg|png|woff2))$/.test(file)) {
+    try {
+      const data=await readFile(fileURLToPath(new URL(file,import.meta.url)));
+      res.writeHead(200,{'Content-Type':types[file.split('.').pop()]+'; charset=utf-8','Cache-Control':'no-cache'});
+      return res.end(data);
+    } catch {}
+  }
+  res.writeHead(404).end();
+}).listen(port,'127.0.0.1',()=>console.log(`Paperverse  http://127.0.0.1:${port}/`));
