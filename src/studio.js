@@ -44,6 +44,7 @@ export class Studio{
     if(e.key.toLowerCase()==='r')this.scene.reset();
   });
  }
+ release(){this.scene.release();this.src=this.p=null;this.message='';this.key='';txt('docname','');txt('quoteText','');txt('storyText','');txt('headline','')}
  get active(){return document.body.classList.contains('cinema')}
  say(s){clearTimeout(this.toast);txt('studioHint',s);$('studioHint').hidden=false;this.toast=setTimeout(()=>$('studioHint').hidden=true,3800)}
  lens(d){this.scene.zoom=clamp(this.scene.zoom+d,.54,1.65);this.scene.draw()}
@@ -119,7 +120,7 @@ export class Studio{
   h('run',this.running?pause+'暂停预演':!valid&&t>=.61?icon('move')+'修复并重新装订':valid&&t>.94?icon('download')+'确认并导出':play+(t>.01?'继续预演':'开始预演'));
   h('secondary',fixed?icon('undo')+'撤销修复':!valid&&t<.61?'直接定位':'查看拼版');h('playPause',this.running?pause:play);
  }
- files(){this.leaveWall();this.stop();this.api.dialog('当前原稿','<p id="activeFile"></p><button class="dark" id="replaceFile">选择新的 PDF</button><button class="sub" id="sampleTide">装入《潮汐》示例订单</button><button class="sub" id="saveTide">下载《潮汐》原稿</button>');txt('activeFile',this.src.name+' · '+this.p.n+' 页');click('replaceFile',()=>{this.api.close();$('file').click()});click('sampleTide',()=>{this.api.close();this.api.sample();this.message=brief;this.open()});click('saveTide',()=>this.api.raw())}
+ files(){this.leaveWall();this.stop();this.api.dialog('当前原稿','<p id="activeFile"></p><button class="dark" id="replaceFile">选择新的 PDF</button><button class="sub" id="sampleTide">装入《潮汐》示例订单</button><button class="sub" id="saveTide">下载《潮汐》原稿</button>');txt('activeFile',this.src.name+' · '+this.p.n+' 页');click('replaceFile',()=>{this.api.close();$('file').click()});click('sampleTide',async()=>{this.api.close();await this.api.sample();this.message=brief;this.open()});click('saveTide',()=>this.api.raw())}
  edit(){
   this.leaveWall();this.stop();const api=this.api;
   api.dialog('核对顾客要求',`<p id="fileCheck"></p><textarea id="messages" aria-label="顾客原话" placeholder="粘贴同一份小册子的顾客原话，例如：A5 印 30 本。改成 20 本，末页做封底。"></textarea><p id="found"></p>

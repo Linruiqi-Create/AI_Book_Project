@@ -1,16 +1,25 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f9f6"><title>纸境 Paperverse · 装订预演与印前打样</title>
-<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"></head>
-<body class="loading">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f9f6"><title>纸境 Paperverse · 印前工作台</title>
+<link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/studio.css"><link rel="stylesheet" href="./src/desk.css"></head>
+<body class="empty">
 <header><div class="logo"><img width="34" height="34" src="./src/mark.svg" alt=""><strong>纸境</strong><b>Paperverse</b></div><i class="line"></i>
-<div class="document"><i data-icon="file"></i><span id="filename">花事 · 校园植物观察手册.pdf</span><button id="example" title="选择示例或下载示例 PDF">示例 <i data-icon="down"></i></button></div>
-<nav><button class="sub" id="import"><i data-icon="upload"></i>导入 PDF</button><button id="export" class="dark"><i data-icon="download"></i>导出文件</button><i class="line"></i><button id="help" aria-label="帮助" title="操作帮助"><i data-icon="help"></i></button></nav><input type="file" hidden accept="application/pdf,.pdf" id="file"></header>
+<span class="deskName">印前工作台</span><div class="document"><i data-icon="file"></i><span id="filename"></span><button id="example" title="选择示例或下载示例 PDF">示例 <i data-icon="down"></i></button><button id="clearFile" title="关闭当前文件" aria-label="关闭当前文件"><i data-icon="close"></i></button></div>
+<nav><button id="studioReturn" hidden><i data-icon="layers"></i>装订预演</button><button class="sub" id="import"><i data-icon="upload"></i>导入 PDF</button><button id="export" class="dark" disabled><i data-icon="download"></i>导出文件</button><i class="line"></i><button id="help" aria-label="帮助" title="操作帮助"><i data-icon="help"></i></button></nav><input type="file" hidden accept="application/pdf,.pdf" id="file"></header>
 <main><div id="desk">
 <section id="stage" aria-label="印前打样工作台">
 <div class="sun"></div><div class="ticks"></div>
 <div class="modes"><button id="bound" class="active"><i data-icon="book"></i>成册</button><button id="exploded"><i data-icon="layers"></i>拆页</button><button id="impose"><i data-icon="sheet"></i>拼版</button></div>
-<button id="again" class="ghost" title="重演落纸合册"><i data-icon="replay"></i><span>重演</span></button><button id="wide" aria-label="专注预览" title="专注预览 (F)"><i data-icon="expand"></i></button>
-<canvas id="scene"></canvas><div id="labels"></div><div id="flat" hidden></div>
+<div id="pageEdit" hidden><button id="rotatePage" title="顺时针旋转当前原稿页 90°"><i data-icon="turn"></i><span>旋转本页</span></button><button id="restorePage" title="还原此页方向" hidden>还原</button></div><button id="again" class="ghost" title="重演落纸合册"><i data-icon="replay"></i><span>重演</span></button><button id="wide" aria-label="专注预览" title="专注预览 (F)"><i data-icon="expand"></i></button>
+<canvas id="scene"></canvas>
+<section id="welcome" aria-label="导入原稿">
+ <div id="opening" aria-hidden="true"><canvas id="paperFan"></canvas><img src="./src/mark.svg" alt="" hidden></div>
+ <div class="entry"><h1>拖入要打印的 PDF</h1>
+ <p>预览成册效果，检查页序与封底，导出双面拼版。</p>
+ <button id="pickFile"><i data-icon="upload"></i>选择 PDF 文件</button>
+ <small>2–64 页　·　最大 48 MB　·　仅在本机处理</small>
+ <button id="trySample">试用示例文件 <i data-icon="next"></i></button></div>
+ <button id="reopenFan" title="重播开场" aria-label="重播开场"><i data-icon="replay"></i></button>
+</section><div id="labels"></div><div id="flat" hidden></div>
 <div id="press" hidden><div id="leaf"><div id="out" class="face"></div><div id="in" class="face"></div></div><div id="pressHint"></div></div>
 <div id="intro"><span>纸 境</span><small>正在装订样书…</small></div>
 <div id="notice" role="status" hidden></div>
@@ -18,18 +27,22 @@
 <div class="paging"><button id="prev" aria-label="向前翻" title="向前翻 (←)"><i data-icon="prev"></i></button><span id="position"></span><button id="next" aria-label="向后翻" title="向后翻 (→)"><i data-icon="next"></i></button></div>
 <div id="handle"><button id="flip" class="sub" hidden><i data-icon="turn"></i>翻到背面</button><label id="slide"><i data-icon="layers"></i><input id="amount" aria-label="拆页程度" type="range" value="0" min="0" max="100"></label></div></div>
 </section>
-<section class="strip"><div class="legend"><span>成册页序</span><span id="count"></span><b id="mapping"></b><span class="rightnote" id="guide">拖动书页翻页　·　拖动桌面旋转</span></div><div id="film"></div></section>
+<section class="strip"><div id="mobileName"></div><div class="legend"><span>成册页序</span><span id="count"></span><b id="mapping"></b><span class="rightnote" id="guide">拖动书页翻页　·　拖动桌面旋转</span></div><div id="film"></div></section>
 </div>
 <aside><div class="panel"><div class="heading"><h1>装订设置</h1><span class="tag">骑马钉</span></div>
 <div class="options"><label>成品尺寸<span class="select"><select id="size" aria-label="成品尺寸"><option value="A5">A5 · 148.5 × 210 mm</option><option value="A4">A4 · 210 × 297 mm</option><option value="A6">A6 · 105 × 148.5 mm</option></select><i data-icon="down"></i></span></label>
 <label>印刷份数<span class="step"><button id="less" aria-label="减少份数"><i data-icon="minus"></i></button><input id="copies" aria-label="印刷份数" type="number" min="1" max="999" value="1"><button id="more" aria-label="增加份数"><i data-icon="plus"></i></button></span></label>
 <label class="toggle"><span>保留末页作封底</span><input type="checkbox" id="protect" checked><i></i></label></div>
 <div id="usage"></div></div>
-<div class="panel preflight"><div class="heading"><h1>印前检查</h1><div id="badge"></div></div>
+<div class="panel walkthrough"><h1>导入后可以做什么</h1>
+ <div><i data-icon="book"></i><section><b>成册预览</b><p>拖动翻页，拆开书册核对每一页。</p></section></div>
+ <div><i data-icon="scan"></i><section><b>印前检查</b><p>定位封底错位，检查横向页与疑似空白页。</p></section></div>
+ <div><i data-icon="print"></i><section><b>双面拼版</b><p>核对每张纸的正反面，导出印刷版、阅读版和工单。</p></section></div>
+ </div><div class="panel preflight"><div class="heading"><h1>印前检查</h1><div id="badge"></div></div>
 <h2 id="issue"></h2><p id="reason"></p>
 <div id="diagram"></div>
-<button id="fix" class="orange"></button><div id="follow"></div><p id="fit" hidden></p></div>
+<button id="fix" class="orange"></button><div id="follow"></div><div id="pageChecks" hidden></div><p id="fit" hidden></p></div>
 <footer><i data-icon="lock"></i>文件只在本机处理</footer></aside></main>
-<div id="drop" hidden><i data-icon="upload"></i>松开，装订这份 PDF</div><div id="progress" role="status" hidden>正在读取文件…</div>
+<div id="drop" hidden><i data-icon="upload"></i>松开以导入 PDF</div><div id="progress" role="status" hidden>正在读取文件…</div>
 <dialog id="dialog"><button aria-label="关闭" id="close"><i data-icon="close"></i></button><article id="content"></article></dialog>
 <script src="./vendor/pdf-lib.min.js"></script><script type="module" src="./src/main.js"></script></body></html>

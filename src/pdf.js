@@ -19,7 +19,7 @@ export async function readBook(file,report){
     try{original=await pdf().PDFDocument.load(bytes,{updateMetadata:false})}catch{fail('无法处理这份 PDF 的加密或文档结构，请另存一份标准 PDF。')}
     if(original.getPageCount()!==n)fail('两个读取器得到的页数不同，已停止导入。');
     const fields=await doc.getFieldObjects();if(fields&&Object.keys(fields).length)fail('检测到表单或签名。请先提供可用于印刷的普通 PDF 副本。');
-    const pages=[],ratios=[];let notes=false;
+    const pages=[],ratios=[],flags=[];const mini=document.createElement('canvas');mini.width=128;mini.height=181;const check=mini.getContext('2d',{willReadFrequently:true});let notes=false;
     for(let i=1;i<=n;i++){
       report(`正在生成书页　${i} / ${n}`);
       const page=await doc.getPage(i),view=page.getViewport({scale:1});ratios.push(view.width/view.height);
@@ -28,10 +28,34 @@ export async function readBook(file,report){
       const cv=document.createElement('canvas');cv.width=width;cv.height=height;const ctx=cv.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,width,height);
       const vp=page.getViewport({scale:Math.min(width/view.width,height/view.height)});
       await page.render({canvasContext:ctx,viewport:vp,transform:[1,0,0,1,(width-vp.width)/2,(height-vp.height)/2],intent:'print',annotationMode:engine.AnnotationMode.DISABLE}).promise;
+      check.drawImage(cv,0,0,mini.width,mini.height);const bytes=check.getImageData(0,0,mini.width,mini.height).data;
+      let marks=0;for(let j=0;j<bytes.length&&marks<8;j+=4)if(Math.min(bytes[j],bytes[j+1],bytes[j+2])<244)marks++;
+      if(marks<8)flags.push({page:i,kind:'blank'});
+      if(view.width>view.height)flags.push({page:i,kind:'landscape'});
+      else if(Math.abs(view.width/view.height-Math.SQRT1_2)>.015)flags.push({page:i,kind:'fit'});
       pages.push(cv);page.cleanup();
     }
-    return {pages,n,original,name:file.name,fit:ratios.some(r=>Math.abs(r-Math.SQRT1_2)>.015),notes};
+    return {pages,n,original,flags,ratios,edits:new Map(),name:file.name,fit:ratios.some(r=>Math.abs(r-Math.SQRT1_2)>.015),notes};
   }finally{await task.destroy()}
+}
+// Use the untouched preview for every adjustment. The file output only changes
+// the PDF page rotation; vectors, text and original crop boxes remain intact.
+export function rotateSource(source,page,reset=false){
+ const index=page-1,original=source.original.getPage(index),{degrees}=pdf();
+ const edit=source.edits.get(page)||{base:source.pages[index],angle:original.getRotation().angle,turn:0};
+ edit.turn=reset?0:(edit.turn+1)%4;
+ const ratio=source.ratios[index],odd=edit.turn%2,display=odd?1/ratio:ratio;
+ if(edit.turn){
+  const base=edit.base,cv=document.createElement('canvas'),w=cv.width=base.width,h=cv.height=base.height;
+  const width=Math.min(w,h*ratio),height=width/ratio;
+  const scale=odd?Math.min(w/height,h/width):1;
+  const c=cv.getContext('2d');c.fillStyle='white';c.fillRect(0,0,w,h);c.translate(w/2,h/2);c.rotate(edit.turn*Math.PI/2);c.scale(scale,scale);c.drawImage(base,-w/2,-h/2);
+  source.edits.set(page,edit);source.pages[index]=cv;
+ }else{source.pages[index]=edit.base;source.edits.delete(page)}
+ original.setRotation(degrees((edit.angle+90*edit.turn)%360));
+ source.flags=source.flags.filter(f=>f.page!==page||f.kind==='blank');
+ if(display>1)source.flags.push({page,kind:'landscape'});else if(Math.abs(display-Math.SQRT1_2)>.015)source.flags.push({page,kind:'fit'});
+ source.fit=source.flags.some(f=>f.kind!=='blank');
 }
 async function samplePdf(source){
   const doc=await pdf().PDFDocument.create();

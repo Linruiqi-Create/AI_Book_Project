@@ -41,3 +41,17 @@ for idx,im in enumerate(proof):
 for idx in range(12):
     real[idx].thumbnail((102,140));img.paste(real[idx],(970+idx%4*115,945+idx//4*147))
 img.save(base/'output-review.jpg',quality=95)
+
+# The desk should rotate the chosen source, keep the genuine blank and preserve text.
+original=PdfReader(base/'check4.pdf'); rotated=PdfReader(base/'rotated4.pdf')
+assert [p.rotation for p in original.pages]==[0,0,0,0]
+assert [p.rotation for p in rotated.pages]==[0,90,0,0]
+assert [p.extract_text() for p in rotated.pages]==[p.extract_text() for p in original.pages]
+preview=pages('rotated4'); faces=pages('rotatedPress')
+assert len(preview)==4 and len(faces)==2 and ImageStat.Stat(preview[2]).mean[0]>254.9
+# Check actual ink orientation in the left half of the second face.
+left=faces[1].crop((0,0,faces[1].width//2,faces[1].height))
+for image in [left,preview[1]]:
+    box=image.convert('L').point(lambda n:255 if n<180 else 0).getbbox()
+    assert box and box[3]-box[1]>3*(box[2]-box[0]), box
+print('Rotated reading and imposed page, text and original blank verified')

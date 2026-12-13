@@ -67,10 +67,13 @@ export class Book {
       tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());this.cache.set(key,tex);
     }return this.cache.get(key);
   }
+  clear(){this.tweens={};this.plan=null;this.labels.replaceChildren();
+    for(const t of this.cache.values())t.dispose();this.cache.clear();
+    for(const m of [...this.pages,...this.rims]){this.rig.remove(m);m.geometry.dispose();m.material.dispose()}
+    this.pages=[];this.rims=[];this.renderer.clear();
+  }
   load(plan){
-    for(const t of this.cache.values())t.dispose();this.cache.clear();this.tweens={};this.plan=plan;this.labels.replaceChildren();
-    for(const obj of [...this.pages,...this.rims]){this.rig.remove(obj);obj.geometry.dispose();obj.material.dispose()}
-    this.pages=[];this.rims=[];
+    this.clear();this.plan=plan;
     for(const side of plan.slots){
       const g=new T.PlaneGeometry(W,H,U,V);g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));
       const m=new T.Mesh(g,new T.MeshStandardMaterial({map:this.texture(side),roughness:.94,metalness:0,vertexColors:true}));

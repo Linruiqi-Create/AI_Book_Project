@@ -76,6 +76,11 @@ export class Folio{
   this.attach();new ResizeObserver(()=>this.resize()).observe(canvas);this.resize();
  }
  resize(){const w=this.canvas.clientWidth,h=this.canvas.clientHeight;if(!w||!h)return;this.aspect=w/h;this.camera.aspect=this.aspect;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(2.1,Math.max(1.3,devicePixelRatio),2200/w));this.renderer.setSize(w,h,false);this.draw()}
+ release(){
+  this.src=null;this.maps.forEach(m=>m.dispose());this.maps.clear();this.patch.set(this.white,this.white);
+  for(const o of [this.book,this.stacks,this.wall])if(o){o.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});o.clear()}
+  if(this.book)this.model.remove(this.book);this.book=null;this.sheet=[];this.renderer.clear();
+ }
  load(src,p,q,size){
   this.format=size;
   if(this.src!==src){
