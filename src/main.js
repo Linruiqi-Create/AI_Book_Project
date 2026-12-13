@@ -201,4 +201,4 @@ async function start(){
  }
  document.body.classList.remove('loading');
 }
-start().catch(e=>{$('intro').textContent='打开失败：'+e.message;console.error(e)});
+start().catch(e=>{document.body.classList.remove('loading','cinema');$('intro').style.display='grid';$('intro').textContent='打开失败：'+e.message;console.error(e)});
