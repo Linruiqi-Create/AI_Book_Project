@@ -7,3 +7,6 @@ Paperverse-Handoff.md
 .env
 .env.*
 !.env.ark.example
+
+/交付/
+/.paperverse/

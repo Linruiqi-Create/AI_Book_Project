@@ -50,7 +50,7 @@ export function aiDialog({read,ready,dialog,close,flash},preview,submit){
    send.disabled=state!=='ready';send.hidden=send.disabled;
    const hint={offline:'双击版支持复制。直连请从项目目录启动本机服务。',missing:'本机未配置方舟 API Key。可直接使用复制模式。',unconfirmed:'尚未确认安心体验模式，直连已锁定。',paused:'方舟用量达限，请改用复制或本地整理。',ready:'已配置豆包 Seed 2.0 Mini。每次点击发送一次，消耗方舟额度。纸境无法查询余额，未开启安心体验可能扣费。'};
    access.textContent=hint[state]||hint.offline;
-   if(state!=='ready')access.append(document.createElement('br'),'先在方舟首次开通前开启「安心体验模式」，确认模型有保护标记。按项目 README 配置 .env.ark 后启动，密钥不用粘贴到这里。');
+   if(state!=='ready')access.append(document.createElement('br'),'请从完整项目启动豆包版，在本机设置页确认方舟「安心体验模式」并配置密钥。');
   }
   connection('offline');
   if(local)fetch(api,{headers,cache:'no-store'}).then(r=>r.json()).then(({state})=>{if(alive()){

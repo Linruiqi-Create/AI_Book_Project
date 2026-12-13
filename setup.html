@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>纸境 · 连接豆包</title>
+<style>*{box-sizing:border-box}body{margin:0;padding:5vh 18px;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 15% 10%,#3b315d,transparent 60%),#171727;color:#28243b;font:15px/1.75 system-ui,'Microsoft YaHei',sans-serif}main{width:min(488px,100%);padding:clamp(22px,5vw,40px);border-radius:24px;background:#fff;box-shadow:0 24px 65px #09091966}small{letter-spacing:.15em;font-weight:700;color:#655096}h1{margin:9px 0;font-size:26px;line-height:1.4}p{color:#655f78;margin:12px 0}label{display:block;margin:16px 0 6px;font-size:14px}input[type=password]{font:inherit;display:block;width:100%;padding:10px 14px;margin-top:5px;border:1px solid #d8d1ea;border-radius:10px;background:#f9f8fd;outline-color:#6250a0}input{accent-color:#594695}button,a{font:inherit;font-weight:600;cursor:pointer;display:block;width:100%;text-align:center;padding:10px;border-radius:10px;text-decoration:none}button{border:0;background:#594695;color:white;margin-top:16px}button:disabled{opacity:.48;cursor:default}a{color:#594695;margin-top:8px}#status:not(:empty){background:#f3f1fa;color:#47377b;padding:12px;border-radius:9px;font-size:14px;overflow-wrap:anywhere}footer{font-size:12px;color:#77718a;border-top:1px solid #e9e6f3;padding-top:14px;margin-top:14px;overflow-wrap:anywhere}</style>
+<main><small>纸境　PAPERVERSE　/　1.0</small><h1>连接豆包打印助手</h1>
+<div id="configure" hidden><p>请先在火山方舟核对 Seed 2.0 Mini 的安心体验标记和可用额度。纸境不能替你开启计费保护。</p>
+<label>方舟 API Key<input id="key" type="password" placeholder="只在这里粘贴密钥" maxlength="512" autocomplete="off" spellcheck="false"></label>
+<label><input type="checkbox" id="safe"> 我已在方舟确认该模型处于安心体验模式</label></div>
+<p id="status" role="status">正在检查本机配置…</p><button disabled id="save">保存并测试一次</button><a href="/">进入工作台 →</a>
+<footer>测试只发送「A4 双面两份」和虚拟材料参数，会使用少量推理额度。密钥仅保存在当前用户目录 .paperverse/ark.json，调用时只发往火山方舟。请勿分享这个文件。</footer></main>
+<script>
+const el=id=>document.getElementById(id),key=el('key'),safe=el('safe'),button=el('save'),notice=el('status');
+const headers={'X-Paperverse':'plan','Content-Type':'application/json'};
+let saved=false,busy=false;
+function refresh(){button.disabled=busy||(!saved&&(!safe.checked||!key.value.trim()));el('configure').hidden=saved;button.textContent=busy?'正在连接…':saved?'用示例测试一次':'保存并测试一次'}
+key.oninput=safe.onchange=refresh;
+fetch('/api/plan',{headers}).then(r=>r.json()).then(data=>{if(data.state==='unconfirmed'){notice.textContent='已检测到 .env.ark 配置，请确认方舟保护设置后按说明更新原配置。';return} saved=data.state==='ready'||data.state==='paused';notice.textContent=saved?'本机已配置，可直接进入工作台。':'';refresh()}).catch(()=>notice.textContent='请重新启动本机服务。');
+button.onclick=async()=>{
+ if(button.disabled)return;
+ busy=true;refresh();notice.textContent='正在检查…';
+ try{
+  if(!saved){
+   const res=await fetch('/api/setup',{method:'POST',headers:{...headers,'X-Paperverse':'setup'},body:JSON.stringify({key:key.value.trim(),confirmed:safe.checked})});
+   key.value='';if(!res.ok){notice.textContent=res.status===400?'请检查密钥是否完整。':'未保存，请检查用户目录权限，或刷新查看已有配置。';return}
+   saved=true;refresh();
+  }
+  const ticket=crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0');
+  const body={ticket,request:'A4 双面两份',focus:1,tasks:[{parts:[{id:1,label:'示例',pages:2}],size:'A4',binding:'loose',copies:1,coverBlank:false}]};
+  const res=await fetch('/api/plan',{method:'POST',headers,body:JSON.stringify(body)});
+  const data=await res.json(),group=data.plan?.groups[0];
+  notice.textContent=!res.ok?'已保存，测试未通过：'+data.error:group?.copies===2&&group.binding==='duplex'&&group.size==='A4'?'已连接豆包，示例排法正确。进入工作台，选择「AI 整理 → 豆包直连」。':'收到回复，但排法与示例不符，请核对模型。';
+ }catch{notice.textContent='未能确认连接，请检查本机服务。'}finally{busy=false;refresh()}
+};</script></html>
