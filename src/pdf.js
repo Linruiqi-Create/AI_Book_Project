@@ -1,3 +1,4 @@
+import {scanPage} from './scan.js';
 import {area,records,paintPage} from './materials.js';
 import {stockSheets,sizes} from './order.js';
 const pt=72/25.4;
@@ -20,7 +21,7 @@ export async function readBook(file,report,limit=Infinity){
     try{original=await pdf().PDFDocument.load(bytes,{updateMetadata:false})}catch{fail('无法处理这份 PDF 的加密或文档结构，请另存一份标准 PDF。')}
     if(original.getPageCount()!==n)fail('两个读取器得到的页数不同，已停止导入。');
     const fields=await doc.getFieldObjects();if(fields&&Object.keys(fields).length)fail('检测到表单或签名。请先提供可用于印刷的普通 PDF 副本。');
-    const pages=[],ratios=[],flags=[],runs=[];const mini=document.createElement('canvas');mini.width=128;mini.height=181;const check=mini.getContext('2d',{willReadFrequently:true});let notes=false;
+    const scans=[],pages=[],ratios=[],flags=[],runs=[];const mini=document.createElement('canvas');mini.width=128;mini.height=181;const check=mini.getContext('2d',{willReadFrequently:true});let notes=false;
     for(let i=1;i<=n;i++){
       report(`正在生成书页　${i} / ${n}`);
       const page=await doc.getPage(i),view=page.getViewport({scale:1});ratios.push(view.width/view.height);
@@ -30,6 +31,7 @@ export async function readBook(file,report,limit=Infinity){
       const vp=page.getViewport({scale:Math.min(width/view.width,height/view.height)});
       await page.render({canvasContext:ctx,viewport:vp,transform:[1,0,0,1,(width-vp.width)/2,(height-vp.height)/2],intent:'print',annotationMode:engine.AnnotationMode.DISABLE}).promise;
       const content=await page.getTextContent(),ox=(width-vp.width)/2,oy=(height-vp.height)/2;
+      scans.push(scanPage(original.getPage(i-1),content));
       runs.push(content.items.filter(t=>t.str?.trim()).flatMap(t=>{
         const [a,b,,,x,y]=engine.Util.transform(vp.transform,t.transform),size=Math.hypot(a,b);
         if(Math.abs(b)>.05||size<1||t.width<=0)return [];
@@ -43,7 +45,7 @@ export async function readBook(file,report,limit=Infinity){
       else if(Math.abs(view.width/view.height-Math.SQRT1_2)>.015)flags.push({page:i,kind:'fit'});
       pages.push(cv);page.cleanup();
     }
-    return {pages,n,original,flags,runs,ratios,edits:new Map(),name:file.name,fit:ratios.some(r=>Math.abs(r-Math.SQRT1_2)>.015),notes};
+    return {scans,pages,n,original,flags,runs,ratios,edits:new Map(),name:file.name,fit:ratios.some(r=>Math.abs(r-Math.SQRT1_2)>.015),notes};
   }finally{await task.destroy()}
 }
 // Preserve vector pages in the new order, replacing only pages that need pixels.

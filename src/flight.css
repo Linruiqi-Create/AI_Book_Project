@@ -1,0 +1,69 @@
+/* Local print preflight */
+#setup .jobMode button{font-size:13px;gap:5px;padding:0 2px}
+#flightDot{width:7px;height:7px;border-radius:50%;background:#258553}
+#flightDot[data-status=red]{background:#d55738}#flightDot[data-status=yellow]{background:#c2882b}
+#flight{width:min(1100px,95vw);height:min(810px,92dvh);max-height:96dvh;padding:0;overflow:hidden;color:#193c30;font-size:14px;background:#fff;overscroll-behavior:contain}
+#flight[open]{display:flex;flex-direction:column}
+#flight::backdrop{background:#10271f69;backdrop-filter:blur(5px)}
+.pfTop,.pfSummary,.pfFilter,.pfLegend,.pfNav,.pfRow div{display:flex;align-items:center;gap:12px}
+.pfTop{padding:16px 22px 16px 26px;border-bottom:1px solid #dee8e2}
+.pfTop strong{font-size:19px;flex:none}
+#pfName,#pfMeta{flex:1;color:#5b7466;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:13px}
+#pfName{padding-left:16px;border-left:1px solid #d6e0da}
+#flight button{font-size:13px;color:#215a42;line-height:1.5;padding:7px 12px;font-weight:500}
+#flight button:hover:not(:disabled){background:#e8f1ea}
+#flight #pfClose{font:24px/1 Arial;width:32px;padding:4px;color:#567367}
+#flight #pfDownload,#flight #pfApply,#flight .pfNone button{background:#1d593f;color:white;padding:9px 17px}
+#flight #pfDownload:hover,#flight #pfApply:hover{background:#164532}
+.pfGrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(420px,1fr);flex:1;min-height:0}
+.pfProof{min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:17px;padding:23px 28px 25px;text-align:center;background:radial-gradient(#52866320 .75px,transparent .85px) 0 0/19px 19px,radial-gradient(ellipse at 46% 40%,#f4faf3,#dcece0)}
+.pfPaper{min-height:0;display:flex;align-items:center;justify-content:center}
+#flightPage{display:block;max-height:100%;max-width:100%;width:auto;height:auto;box-shadow:0 12px 30px #183e2b21,0 1px 4px #1a402c22}
+.pfLegend,.pfNav{justify-content:center;font-size:12px;color:#4c685b}
+.pfLegend span{display:flex;align-items:center;gap:6px}
+.pfLegend span:before{content:"";width:16px;border-top:2px dashed #168460}
+#pfTrim:before{border-top:2px solid #c65050}#pfMark:before{border:1.5px solid #cb492e;background:#f9d9bf;height:9px;width:11px}
+#flight .pfNav button{background:#ffffffd9;border:1px solid #d3e3d8;height:34px}
+#flight #pfNext,#flight #pfPrev{width:34px;font:21px Arial}
+#pfPage{min-width:84px;font-size:13px;letter-spacing:.2px}
+.pfRail{display:flex;flex-direction:column;gap:14px;padding:22px 24px 16px;min-height:0;min-width:0;overflow:auto}
+.pfSummary,.pfFilter{justify-content:space-between}
+#pfTotal{font-size:18px}#pfTotal[data-risk=true]{color:#994125}
+#flight #pfOptions{background:#eff5ef;padding:7px 12px}
+#pfSettings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;background:#f4f8f4;border-radius:12px;padding:14px;color:#496555;font-size:12px}
+#pfSettings input[type=number]{display:block;width:100%;margin-top:5px;border-radius:6px;background:white;border:1px solid #ccdcd1;padding:7px;font-size:14px}
+#pfSettings label:last-of-type{align-self:center}#pfSettings input[type=checkbox]{accent-color:#216043;vertical-align:middle;margin:0 5px 0 0}
+#pfGroups{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#flight #pfGroups button{display:flex;flex-direction:column-reverse;align-items:center;background:#f4f7f4;font-size:12px;gap:1px;padding:8px 0;color:#486355}
+#pfGroups small{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+#flight #pfGroups button[aria-pressed=true]{background:#205b43;color:white}
+.pfFilter{font-size:12px;color:#63786e;padding:0 1px}
+.pfFilter b{font-weight:500}
+#pfLevel{font-size:12px;background:#fff;border:1px solid #d8e4da;border-radius:7px;padding:4px 8px}
+#pfList{flex:1;overflow:auto;min-height:145px;scrollbar-width:thin;scrollbar-color:#c6d8cb transparent;overscroll-behavior:contain}
+#flight .pfRow,#pfInspect{display:block;text-align:left;width:100%;border:1px solid #e0e9e1;border-radius:12px;white-space:normal;overflow-wrap:anywhere;padding:14px 16px;margin:0 0 9px;color:#1c382b}
+#flight .pfRow[aria-pressed=true]{background:#f2f8f2;border-color:#6e9d80;box-shadow:inset 3px 0 #367556}
+.pfRow div{gap:9px;margin-bottom:7px;color:#496858;font-size:12px}
+.pfRow small{font-size:12px;color:#6a7d73;margin-left:auto}
+.pfRow span{padding:2px 7px;border-radius:5px;background:#fff1d7;color:#8a5c10;font-size:11px;font-weight:600}
+.pfRow[data-severity="2"] span{background:#fbe4dd;color:#ac3926}
+#pfList strong{font-size:14px;font-weight:600}
+#pfList p{color:#60766a;margin:4px 0 0;font-size:13px;font-weight:400;line-height:1.65}
+#pfInspect{background:#eff7f0;font-size:13px}
+.pfFoot{border-top:1px solid #e2ebe4;color:#65786d;font-size:12px;padding-top:12px;line-height:1.6}
+.pfNone{padding:20px 4px}.pfNone button{margin-top:14px}
+@media(max-width:930px){.pfRail{padding:16px}.pfGrid{grid-template-columns:minmax(0,1fr) minmax(368px,1fr)}.pfProof{padding:20px 14px}}
+@media(max-width:740px){
+ #flight{height:96dvh;width:96vw;border-radius:14px}.pfTop{padding:10px 12px;gap:7px}.pfTop strong{font-size:16px}#pfName{visibility:hidden}
+ .pfGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,35dvh) minmax(0,1fr)}
+ .pfProof{padding:8px;gap:6px}.pfLegend,#pfMeta{font-size:11px}.pfNav{gap:6px}#flight .pfNav button{height:28px;font-size:12px}
+ .pfRail{gap:9px;padding:12px}#pfTotal{font-size:15px}#flight #pfGroups button{padding:4px 0;font-size:11px}#pfGroups small{font-size:14px}
+ #pfSettings{padding:8px;gap:6px;font-size:11px}#flight #pfReset{font-size:11px;padding:8px 0}#flight .pfRow{padding:10px 12px}.pfFoot{font-size:11px;padding-top:7px}
+ #pfList{min-height:132px}.pfRail:has(#pfSettings:not([hidden])) #pfList{flex:none;max-height:265px}
+}
+@media(max-height:610px){#flight{overflow:auto}.pfGrid{min-height:420px}.pfRail{gap:8px}.pfTop{padding:9px 15px}}
+@media(max-width:740px) and (max-height:670px){.pfGrid{min-height:560px}}
+
+
+#flight #pfDetails{margin-left:auto;font-size:12px;padding:5px 7px}
+#flight .pfFilter{gap:5px}

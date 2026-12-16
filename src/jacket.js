@@ -1,13 +1,15 @@
+import {scanPage} from './scan.js';
 import {structure,units,dimensions} from './structure.js';
 import {botanical,stockTint} from './palm.js';
 const canvas=(w,h)=>{const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w));cv.height=Math.max(1,Math.round(h));return cv};
 export async function readJacket(file){
  if(!file||file.size>48*1024**2)throw Error('请选择 48 MB 内的封面文件。');
- const pages=[];
+ const pages=[],scans=[];
  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){
   const engine=await import('../vendor/pdf.min.js');
   engine.GlobalWorkerOptions.workerSrc=window.paperWorker||new URL('../vendor/pdf.worker.min.js',document.baseURI).href;
   const data=new Uint8Array(await file.arrayBuffer());
+  const original=await PDFLib.PDFDocument.load(data);
   const task=engine.getDocument({data:data.slice(),isEvalSupported:false,enableXfa:false,useWasm:false});
   try{
    const pdf=await task.promise;
@@ -17,11 +19,11 @@ export async function readJacket(file){
     const viewport=page.getViewport({scale:1500/Math.max(v.width,v.height)});
     const cv=canvas(viewport.width,viewport.height);
     await page.render({canvasContext:cv.getContext('2d'),viewport,intent:'print',annotationMode:engine.AnnotationMode.DISABLE}).promise;
+    scans.push(scanPage(original.getPage(i-1),await page.getTextContent().catch(()=>null)));
     pages.push(cv);page.cleanup();
    }
   }finally{await task.destroy()}
-  const pdf=await PDFLib.PDFDocument.load(data);
-  return {file,pages,pdf,spread:pages.length<4&&pages[0].width>pages[0].height};
+  return {file,pages,scans,pdf:original,spread:pages.length<4&&pages[0].width>pages[0].height};
  }
  const im=await createImageBitmap(file);
  if(im.width*im.height>60000000){im.close();throw Error('图片过大，请使用 PDF。')}
@@ -44,7 +46,7 @@ export function zones(a,inner=false){
 function fit(g,im,x,y,w,h){
  const k=Math.min(w/im.width,h/im.height);g.drawImage(im,x+(w-im.width*k)/2,y+(h-im.height*k)/2,im.width*k,im.height*k);
 }
-function spreadRect(a,im){
+export function spreadRect(a,im){
  const ratio=im.width/im.height;
  return Math.abs(ratio-a.fullW/a.fullH)<Math.abs(ratio-a.width/a.h)?[0,0,a.fullW,a.fullH]:[a.bleed,a.bleed,a.width,a.h];
 }
