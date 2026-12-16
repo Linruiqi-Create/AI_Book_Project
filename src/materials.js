@@ -1,12 +1,12 @@
 import {readBook} from './pdf.js';
-import {sizes,plan} from './order.js';
+import {sizes,plan,isDuplex} from './order.js';
 const make=(w=1120)=>{const a=document.createElement('canvas');a.width=w;a.height=Math.round(w*Math.SQRT2);const c=a.getContext('2d');c.fillStyle='white';c.fillRect(0,0,a.width,a.height);return a};
 let serial=0;
 export const fresh=data=>({id:++serial,turn:0,flags:[],ratio:Math.SQRT1_2,patches:[],...data});
 export function records(data){return data.items||data.pages.map((base,i)=>fresh({base,file:data.name,origin:i+1,original:data.original,ratio:data.ratios?.[i]||Math.SQRT1_2,flags:data.flags?.filter(f=>f.page===i+1).map(f=>f.kind)||[],runs:data.runs?.[i]||[],notes:data.notes}))}
 export function paperPlan(n,fixed,protect,binding){
  if(binding==='book'&&n>1)return plan(n,fixed,protect);
- if(binding==='duplex'){
+ if(isDuplex(binding)){
   const total=n+n%2;
   return {binding,n,total,sheets:total/2,extra:total-n,back:n,fixed:false,protect:false,valid:true,
    slots:Array.from({length:total},(_,i)=>({source:i<n?i+1:null,id:i+1,slot:i+1,kind:i<n?'body':'blank'}))};
@@ -64,14 +64,15 @@ export function compose(items,meta){
  return {items,pages,n:items.length,edits,flags,fit:flags.some(f=>f.kind!=='blank'),name:meta.name,demo:meta.demo,tide:meta.tide,notes:items.some(x=>x.notes)};
 }
 export function revised(item,change){return {...item,...change,rendered:null}}
-export function newBlank(){return fresh({base:make(),file:'手动空白页',origin:1,manual:true})}
+let emptySheet;
+export function newBlank(){return fresh({base:emptySheet??=make(),file:'手动空白页',origin:1,manual:true})}
 export function shifted(items,from,to){const next=items.slice();next.splice(to,0,...next.splice(from,1));return next}
 export function imagePage(im,file,resolution=1400){
  const base=make(resolution),c=base.getContext('2d'),k=Math.min(base.width/im.width,base.height/im.height);
  c.drawImage(im,(base.width-im.width*k)/2,(base.height-im.height*k)/2,im.width*k,im.height*k);
  return fresh({base,file,origin:1,ratio:im.width/im.height});
 }
-export async function importSet(files,report,capacity=64){
+export async function importSet(files,report,capacity=Infinity){
  if(!files.length||files.length>capacity)throw Error('本次最多还可以加入 '+capacity+' 页。');
  if(files.reduce((a,f)=>a+f.size,0)>48*1024**2)throw Error('一次导入的文件合计不能超过 48 MB。');
  const items=[];
@@ -86,7 +87,7 @@ export async function importSet(files,report,capacity=64){
    items.push(...flow(blocks,file.name,capacity-items.length));
   }else throw Error('暂不支持 '+file.name+'。请用 DOCX、PDF、TXT 或图片。');
   for(let i=start;i<items.length;i++)items[i].inputFile=file;
-  if(items.length>capacity)throw Error('合并后超过 64 页，请减少文件或先删页。');
+  if(items.length>capacity)throw Error('合并后超过可用页数，请减少文件或先删页。');
  }
  return compose(items,{name:files.length===1?files[0].name:'合并文稿 · '+files.length+' 个文件'});
 }
@@ -137,10 +138,10 @@ async function docx(file){
  if(!blocks.some(b=>b.text?.trim()||b.image))throw Error('没有识别到正文或支持的内嵌图片，请使用 PDF。');return blocks;
 }
 // Keep editable paragraphs and embedded illustrations alongside the print canvas.
-export function flow(blocks,file,capacity=64,density=1){
+export function flow(blocks,file,capacity=Infinity,density=1){
  const items=[];let base,c,y,runs,parts;
  function begin(){
-  if(items.length>=capacity)throw Error('重排后超出 64 页，请缩短正文。');
+  if(items.length>=capacity)throw Error('重排后超出可用页数，请缩短正文。');
   base=make(1120*density);c=base.getContext('2d');c.scale(density,density);y=106;runs=[];parts=[];
  }
  function end(){items.push(fresh({base,file,origin:items.length+1,runs,blocks:parts,flow:true,hasImages:parts.some(b=>b.image)}))}

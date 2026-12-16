@@ -1,3 +1,4 @@
+import {stockName} from './order.js';
 import {stockSheets,locateSlot,plan,sizes} from './order.js';
 import {foldingTable} from './fold.js';
 import {miniature} from './art.js';
@@ -6,7 +7,7 @@ import {icon} from './icons.js';
 import {isPunch,printCanvas} from './materials.js';
 const $=id=>document.getElementById(id),two=n=>String(n).padStart(2,'0');
 export function trace({src,p,selected,face,changes,format,margin,conflicts,filename,labelOf,visit,view,repair,punch}){
- const modal=$('tracer'),duplex=p.binding==='duplex',loose=!!p.binding&&!duplex,holes=isPunch(p.binding),stock=p.binding?format:sizes[format][2];
+ const modal=$('tracer'),duplex=['duplex','glue','sewn'].includes(p.binding),loose=!!p.binding&&!duplex,holes=isPunch(p.binding),stock=stockName(format,p.binding,p.bleed);
  const canCompare=!p.valid||conflicts.length>0;
  let active=selected,state=p,stockMap=stockSheets(p),address,preview=false,saving=false,turned=0,initial=selected;
  const lab=s=>s.source?`第 ${s.slot} 页`:`${s.slot} · 补白`;

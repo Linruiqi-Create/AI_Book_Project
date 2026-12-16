@@ -14,9 +14,9 @@ export function parseBrief(input,initial={copies:1,size:'A5',protect:null}){
    const nums=[...line.matchAll(/([0-9]+|[零〇一二两三四五六七八九十百千万]+)\s*(?:本|份|册)/g)];
    if(nums.length>1&&!/改|变成|不要/.test(line))review.push(line);
    for(const m of nums){const q=numberOf(m[1]);if(/(?:不要|别印|不用|取消|不印|[.\-])\s*$/.test(line.slice(0,m.index))||!(q>0&&q<=999))review.push(line);else change('copies',q,line)}
-   const sizes=[...line.matchAll(/A\s*([0-9]+)/gi)];
+   const sizes=[...line.matchAll(/([AB])\s*([0-9]+)/gi)];
    if(sizes.length>1&&!/改|变成/.test(line))review.push(line);
-   for(const m of sizes){if(/^[456]$/.test(m[1]))change('size','A'+m[1],line);else review.push(line)}
+   for(const m of sizes){if(/^(?:A[456]|B[56])$/i.test(m[1]+m[2]))change('size',m[1].toUpperCase()+m[2],line);else review.push(line)}
    if(/封底.{0,5}(不能|不要|不许|不可|别)(是|有|留)?(空|白)|封底.{0,5}不留白/.test(line))change('protect',true,line);
    else if(/封底.{0,7}(空白|留白|别印|不要印)|空白.{0,6}封底|最后.{0,6}(空白|留白)|末尾.{0,6}(留白|补空白)|不.{0,3}(用|要).{0,5}(末页|最后一页).{0,5}封底/.test(line))change('protect',false,line);
    else if(/(末页|最后一页|最后那页|尾页).{0,12}封底|封底.{0,10}(末页|最后一页|不能空|不要空|别空)|保留.{0,5}封底/.test(line))change('protect',true,line);

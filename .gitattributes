@@ -1,0 +1,4 @@
+# Preserve supplied offline entry points and sample data byte for byte.
+/index.html -text
+/体验版/** -text
+*.cmd text eol=crlf

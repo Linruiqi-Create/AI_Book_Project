@@ -4,7 +4,7 @@ const pt=72/25.4;
 const pdf=()=>globalThis.PDFLib;
 const fail=message=>{throw new Error(message)};
 // Work exclusively in local memory. Only the PDF.js parser worker sees the input.
-export async function readBook(file,report,limit=64){
+export async function readBook(file,report,limit=Infinity){
   if(!file||file.size>48*1024**2)fail('请选择不超过 48 MB 的 PDF。');
   const bytes=new Uint8Array(await file.arrayBuffer());
   if(!new TextDecoder().decode(bytes.subarray(0,1024)).includes('%PDF-'))fail('没有读到 PDF 标头，请选择一个 PDF 文件。');
@@ -25,7 +25,7 @@ export async function readBook(file,report,limit=64){
       report(`正在生成书页　${i} / ${n}`);
       const page=await doc.getPage(i),view=page.getViewport({scale:1});ratios.push(view.width/view.height);
       const anns=await page.getAnnotations({intent:'print'});if(anns.some(a=>a.subtype!=='Link'))notes=true;
-      const width=i===1||i===n?1200:n<=24?740:490,height=Math.round(width*Math.SQRT2);
+      const width=i===1||i===n?1200:n<=24?740:n<=96?490:Math.max(112,Math.min(380,Math.floor(4020/Math.sqrt(n)))),height=Math.round(width*Math.SQRT2);
       const cv=document.createElement('canvas');cv.width=width;cv.height=height;const ctx=cv.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,width,height);
       const vp=page.getViewport({scale:Math.min(width/view.width,height/view.height)});
       await page.render({canvasContext:ctx,viewport:vp,transform:[1,0,0,1,(width-vp.width)/2,(height-vp.height)/2],intent:'print',annotationMode:engine.AnnotationMode.DISABLE}).promise;
@@ -103,27 +103,43 @@ export async function makeFile(source,p,size,mode,margin=0,onlySheet=null){
   const input=await assembled(material,size);
   if(mode==='source')return input.save();
   const {PDFDocument,PDFName,degrees}=pdf(),out=await PDFDocument.create();
-  out.setTitle('Paperverse / '+(mode==='print'?(p.binding==='duplex'?'Duplex':p.binding?'Single sheets':'Saddle stitch'):'Reading copy'));
+  out.setTitle('Paperverse / '+(mode==='print'?(p.binding==='glue'?'Perfect bound':p.binding==='sewn'?'Section sewn':p.binding==='duplex'?'Duplex':p.binding?'Single sheets':'Saddle stitch'):'Reading copy'));
   if(mode==='read'){
     const pages=await out.copyPages(input,input.getPageIndices());
     const ref=pages.at(-1),{width,height}=ref.getCropBox();
     for(const s of p.slots){if(s.source)out.addPage(pages[s.source-1]);else out.addPage([width,height]).setRotation(ref.getRotation())}
   }else{
-    const [w,h]=sizes[size].map(n=>n*pt);
+    const [w,h]=sizes[size].map(n=>n*pt),b=(p.bleed||0)*pt;
     const loose=!!p.binding;
     const a=area(size,p.binding,margin);
     for(const pair of faces){
-      const wide=out.addPage([loose?w:w*2,h]);
+      const trimW=loose?w:w*2;
+      const wide=out.addPage([trimW+2*b,h+2*b]);
+      if(b){
+        wide.setTrimBox(b,b,trimW,h);
+        wide.setBleedBox(0,0,trimW+2*b,h+2*b);
+      }
       for(const [col,s] of pair.entries()){
         if(!s.source)continue;
         const original=input.getPage(s.source-1);
         if(!original.node.get(PDFName.of('Contents')))continue;
-        const box=original.getCropBox(),angle=((original.getRotation().angle%360)+360)%360;
-        const image=await out.embedPage(original,{left:box.x,bottom:box.y,right:box.x+box.width,top:box.y+box.height});
+        const angle=((original.getRotation().angle%360)+360)%360;
+        // Place an explicit source trim box at the finished size. Retain available
+        // artwork outside trim, clipping to the output bleed and never across a fold.
+        const marked=b>0&&original.node.get(PDFName.of('TrimBox'));
+        const box=marked?original.getTrimBox():original.getCropBox();
+        const ext=marked?original.getBleedBox():box;
+        const image=await out.embedPage(original,{left:ext.x,bottom:ext.y,right:ext.x+ext.width,top:ext.y+ext.height});
         const rw=angle%180?box.height:box.width,rh=angle%180?box.width:box.height,k=Math.min(w/rw,h/rh)*a.k;
-        const x=col*w+(w-rw*k)/2+w*a.x/2+([180,270].includes(angle)?rw*k:0);
-        const y=(h-rh*k)/2+([90,180].includes(angle)?rh*k:0);
+        const dx=(box.x-ext.x+box.width/2)*k,dy=(box.y-ext.y+box.height/2)*k,rad=angle*Math.PI/180;
+        const x=b+col*w+w/2+w*a.x/2-dx*Math.cos(rad)-dy*Math.sin(rad);
+        const y=b+h/2+dx*Math.sin(rad)-dy*Math.cos(rad);
+        if(!loose&&marked){
+          const {pushGraphicsState,rectangle,clip,endPath}=pdf();
+          wide.pushOperators(pushGraphicsState(),rectangle(col*(w+b),0,w+b,h+2*b),clip(),endPath());
+        }
         wide.drawPage(image,{x,y,xScale:k,yScale:k,rotate:degrees(-angle)});
+        if(!loose&&marked)wide.pushOperators(pdf().popGraphicsState());
       }
     }
   }

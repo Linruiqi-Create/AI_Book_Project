@@ -1,3 +1,4 @@
+import {isGlue} from './order.js';
 import * as T from '../vendor/three.module.min.js';
 
 const W=2.84,H=4.018, gap=.022, U=40,V=8, PI=Math.PI;
@@ -74,16 +75,33 @@ export class Book {
   }
   load(plan){
     this.clear();this.plan=plan;
-    for(const side of plan.slots){
+    this.mount(1);
+    this.s.turn=0;this.s.size=1;this.s.open=0;this.select(1);this.reset(true);this.draw();
+  }
+  // Meshes and GPU textures are bounded by the visible range, not document length.
+  mount(slot){
+    const plan=this.plan;
+    for(const t of this.cache.values())t.dispose();this.cache.clear();
+    for(const m of [...this.pages,...this.rims]){this.rig.remove(m);m.geometry.dispose();m.material.dispose()}
+    this.pages=[];this.rims=[];this.labels.replaceChildren();
+    this.offset=Math.max(0,Math.min(Math.floor((slot-1)/2)*2-24,Math.ceil((plan.total-48)/2)*2));
+    for(const side of plan.slots.slice(this.offset,this.offset+48)){
       const g=new T.PlaneGeometry(W,H,U,V);g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));
       const m=new T.Mesh(g,new T.MeshStandardMaterial({map:this.texture(side),roughness:.94,metalness:0,vertexColors:true}));
       m.castShadow=m.receiveShadow=true;m.material.alphaTest=.5;m.frustumCulled=false;m.userData=side;
       m.flag=document.createElement('div');this.labels.append(m.flag);this.rig.add(m);this.pages.push(m);
       if(side.slot%2===0){const edge=edgeMesh();edge.material.color.setHex([0xb7ad99,0xf0e8d7,0xdbd2c1,0xe7dece][this.rims.length%4]);this.rig.add(edge);this.rims.push(edge)}
     }
-    this.s.turn=0;this.s.size=1;this.s.open=0;this.select(1);this.reset(true);this.draw();
   }
-  select(slot){this.selected=slot;this.draw()}
+  select(slot){
+    if(this.plan.total>48&&((slot<=this.offset+3&&this.offset>0)||(slot>this.offset+45&&this.offset+48<this.plan.total))){
+      this.mount(slot);
+      if(!this.plan.binding||isGlue(this.plan.binding)){
+        delete this.tweens.turn;this.s.turn=Math.floor(slot/2);
+      }
+    }
+    this.selected=slot;this.draw();
+  }
   animate(key,to,ms=0,done){
     delete this.tweens[key];
     if(!ms||this.s[key]===to||reduced){this.s[key]=to;this.draw();done?.();return}
@@ -92,6 +110,7 @@ export class Book {
   // Cover padding only changes slot assignments. Reuse every mesh and texture.
   applyPlan(plan,selected){
     this.cancelPick();this.plan=plan;
+    if(plan.total>48)this.mount(selected);
     const byId=new Map(plan.slots.map(side=>[side.id,side]));
     for(const page of this.pages){
       page.userData=byId.get(page.userData.id);
@@ -140,7 +159,7 @@ export class Book {
     }
     if(!this.plan)return;
     const s=this.s,op=s.open,leaves=this.plan.total/2;
-    const loose=!!this.plan.binding;
+    const loose=!!this.plan.binding&&!isGlue(this.plan.binding);
     // Shift the projection itself: the meshes, ray hits and flag positions stay in sync.
     if(op>.01&&(s.panX||s.panY))this.camera.setViewOffset(this.w,this.h,-s.panX*op,-s.panY*op,this.w,this.h);
     else if(this.camera.view?.enabled)this.camera.clearViewOffset();
@@ -150,7 +169,7 @@ export class Book {
     const rig=this.rig;
     rig.rotation.set(mix(-.385+.184*bookOpen,0,op)+s.rx*(1-op),mix(-.225+.20*bookOpen,0,op)+s.ry*(1-op),mix(.164,0,op)+s.rz*(1-op)-.151*bookOpen*(1-op),'XYZ');
     const span=mix(3.96,6.42,bookOpen);
-    const scale=mix(Math.min(this.available/span,1.102+.015*bookOpen)*s.size,Math.min(.855,this.available/7.15),op)*s.zoom;
+    const scale=mix(Math.min(this.available/span,(this.h<500?.94:1.035)+.015*bookOpen)*s.size,Math.min(.855,this.available/7.15),op)*s.zoom;
     // Allow vertical clearance as the reverse sides turn towards the camera.
     const standing=smooth(op/.19)*(1-smooth((op-.22)/.22));
     const fanFit=1-.13*Math.pow(Math.sin(PI*op),2)-.18*standing;
@@ -175,7 +194,7 @@ export class Book {
       if(Math.abs(delta)>.008)settling=true;
       const glide=op>.99&&(drag||Math.abs(page.order-slot)>.001);
       const a=clamp(turn-index),wave=Math.sin(a*PI),ang=a*PI;
-      const base=.016+Math.min(gap,.263/leaves)*mix(leaves-1-index,index,a);
+      const base=.016+Math.min(gap*Math.sqrt((this.plan.weight||80)/80),.263/leaves)*mix(leaves-1-index,index,a);
       let at=this.layout(slot);
       if(glide){const lo=Math.floor(page.order),hi=Math.ceil(page.order),u=page.order-lo,l=this.layout(lo),r=this.layout(hi);at={x:mix(l.x,r.x,u),y:mix(l.y,r.y,u),width:mix(l.width,r.width,u),z:.15+Math.abs(delta)*.02}}
       if(held)at={...this.layout(drag.slot),x:drag.x,y:drag.y,z:.95,width:this.layout(drag.slot).width*1.12};
@@ -220,13 +239,13 @@ export class Book {
         }
       }
       points.needsUpdate=color.needsUpdate=true;page.geometry.computeVertexNormals();page.geometry.computeBoundingSphere();
-      meshes[slot-1]=page;
+      meshes[slot-1-this.offset]=page;
       const flag=page.flag;flag.hidden=op<.92;
       if(!flag.hidden){
-        const special=!loose&&side.id>=n,focus=slot===this.selected;
+        const special=!loose&&!this.plan.binding&&side.id>=n,focus=slot===this.selected;
         flag.hidden=held||(!special&&total>24&&!focus);
         flag.className=`flag ${special?'special':''} ${focus?'active':''} ${!loose&&slot===total?'last':''}`;
-        const mark=loose?'':slot===total?(side.kind==='back'?'封底 ✓':'空白封底'):side.kind==='back'?'原末页':side.kind==='blank'?'空白':'';
+        const mark=loose||this.plan.binding?'':slot===total?(side.kind==='back'?'封底 ✓':'空白封底'):side.kind==='back'?'原末页':side.kind==='blank'?'空白':'';
         const text=`${String(slot).padStart(2,'0')} ${mark}`;if(flag.textContent!==text)flag.textContent=text;
         flag.style.opacity=String(smooth((op-.92)*12.5));
         page.material.emissive.setHex(focus?0x200c03:0x000000);
@@ -241,7 +260,8 @@ export class Book {
     this.cb.frame(op);if(settling||Object.keys(this.tweens).length)this.draw();
   }
   layout(slot){
-    const count=this.plan.total;
+    slot-=this.offset;
+    const count=this.pages.length;
     const cols=Math.min(count,Math.ceil(Math.sqrt(count*1.72))),rows=Math.ceil(count/cols);
     const dx=Math.min(6.67/cols,1.67),dy=Math.min(5.27/rows,2.57),row=Math.floor((slot-1)/cols);
     const w=Math.min(dx*.84,(dy-.24)/1.414);
@@ -273,7 +293,7 @@ export class Book {
       for(const k of ['rx','ry','rz'])delete this.tweens[k];
       const hit=this.hit(e),slot=hit&&this.cb.slot(hit);
       const leaf=Math.round(this.s.turn);
-      const dir=!this.plan.binding&&!this.s.open&&slot?(slot%2?1:-1):0;
+      const dir=(!this.plan.binding||isGlue(this.plan.binding))&&!this.s.open&&slot?(slot%2?1:-1):0;
       down={pointer:e.pointerId,pan:this.s.open>0&&(!hit||this.panTool||this.space||e.button===1||e.shiftKey||hit>this.plan.n),px:this.s.panX,py:this.s.panY,hit,slot,dir,leaf,x:e.clientX,y:e.clientY,rx:this.s.rx,ry:this.s.ry,rz:this.s.rz,drag:false};
     };
     el.onpointermove=e=>{
@@ -282,7 +302,7 @@ export class Book {
       down.drag=true;this.cancelPick();if(down.pan){this.pan(down.px+dx,down.py+dy);return}
       if(this.s.open>.985&&down.hit&&down.hit<=this.plan.n){
         const point=this.pickPlane(e);let d=Infinity,dest=down.slot;
-        for(let i=1;i<=this.plan.total;i++){const at=this.layout(i),dist=Math.hypot(point.x-at.x,point.y-at.y);if(dist<d){dest=i;d=dist}}
+        for(let i=this.offset+1;i<=this.offset+this.pages.length;i++){const at=this.layout(i),dist=Math.hypot(point.x-at.x,point.y-at.y);if(dist<d){dest=i;d=dist}}
         this.drag={x:point.x,y:point.y,slot:down.slot,dest};this.cb.hover(down.slot,dest);this.draw();return;
       }
       if(down.dir){

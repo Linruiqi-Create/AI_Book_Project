@@ -20,7 +20,7 @@ test('仅提供材料简称，分段与重组保持页面身份，原稿不变',
 });
 test('旧回复、越界、伪造、漏件和重复材料不能生成可应用的排法',()=>{
  for(const invalid of [{ticket:'abcdef02'},{groups:[group]},{action:'print'},{review:[{}]},
-  ...[{parts:[1,3,3]},{parts:[1,3,4]},{copies:0},{copies:1000},{binding:'glue'},{size:'B5'},{binding:'two',coverBlank:true}].map(patch=>({groups:[{...group,...patch},plan.groups[1]]}))]){
+  ...[{parts:[1,3,3]},{parts:[1,3,4]},{copies:0},{copies:1000},{binding:'unknown'},{size:'B7'},{binding:'two',coverBlank:true}].map(patch=>({groups:[{...group,...patch},plan.groups[1]]}))]){
   assert.throws(()=>validatePlan({...plan,...invalid},input));
  }
  assert.throws(()=>materialize(board,input,{ticket,groups:[],review:['请指明材料']}),/请指明材料/);

@@ -1,12 +1,12 @@
 // A proposal never mutates the open document. Page numbers refer to visible slots.
 import {numberOf} from './intent.js';
 import {paperPlan,newBlank,fresh,shifted,revised} from './materials.js';
-import {sizes} from './order.js';
-export const layout=j=>paperPlan(j.items.length,j.fixed,j.protect,j.binding);
-export const names={book:'骑马钉 · 短边翻转',duplex:'双面 · 长边翻转',loose:'单面',two:'双孔 · 单面',three:'三孔 · 单面'};
+import {sizes,stockOf,stockName,stockText} from './order.js';
+export const layout=j=>({...paperPlan(j.items.length,j.fixed,j.protect,j.binding),...stockOf(j)});
+export const names={glue:'无线胶装 · 双面',sewn:'锁线胶装 · 双面',book:'骑马钉 · 短边翻转',duplex:'双面 · 长边翻转',loose:'单面',two:'双孔 · 单面',three:'三孔 · 单面'};
 export function stats(j){
- const p=layout(j),stock=p.binding?j.size:sizes[j.size][2];
- return {stock,valid:p.valid,count:p.sheets*j.q,label:`${stock} · ${names[j.binding]} · ${j.q} 份 · ${p.sheets*j.q} 张`};
+ const p=layout(j),stock=stockName(j.size,p.binding,p.bleed);
+ return {stock,valid:p.valid,count:p.sheets*j.q,label:`${stock} · ${names[j.binding]} · ${j.q} 份 · ${p.sheets*j.q} 张 · ${stockText(j)}`};
 }
 export const files=j=>[...new Set(j.items.filter(r=>!r.manual).map(r=>r.file))];
 const stem=f=>f.replace(/\.[^.]*$/,'');
@@ -23,14 +23,14 @@ const findFile=(s,all)=>{
 const fail=msg=>{throw Error(msg)};
 function check(j){
  if(!j.items.length)fail('这项任务需要至少一页。');
- if(j.items.length>64)fail('操作后超过了每个任务 64 页的上限。');
+
  if(j.items.length===1&&j.binding==='book')j.binding='loose';
  j.selected=Math.min(layout(j).total,Math.max(1,j.selected||1));
 }
 export function replaceFile(j,file,items){
  const i=j.items.findIndex(r=>r.file===file);if(i<0)fail('找不到要替换的材料');
  const keep=j.items.filter(r=>r.file!==file);keep.splice(i,0,...items);
- const next={...j,items:keep,selected:i+1,fixed:j.fixed&&j.items.at(-1)===keep.at(-1),name:files(j).length===1?items[0].file:j.name};
+ const next={...j,reserve:(j.reserve||[]).filter(r=>r.file!==file),items:keep,selected:i+1,fixed:j.fixed&&j.items.at(-1)===keep.at(-1),name:files(j).length===1?items[0].file:j.name};
  if(next.items.some(x=>x.coverBlank)&&i===0&&items.length!==1)fail('新封面请使用单页文件，或先取消封面留白。');
  check(next);return next;
 }
@@ -67,7 +67,7 @@ export function propose(input,board,focus){
  const msg=input.normalize('NFKC').replace(/[\t ]+/g,'').trim();let j=main,cover=null,changed=false;
  if(!msg)fail('先写下要做的事，比如「A4 双面印三份」。');
  const index=jobs.flatMap((job,i)=>files(job).map(file=>({file,i})));
- const scopeSizes=new Set(msg.match(/A[456]/gi)?.map(x=>x.toUpperCase()));
+ const scopeSizes=new Set(msg.match(/(?:A[456]|B[56])/gi)?.map(x=>x.toUpperCase()));
  const defaultPaper=scopeSizes.size===1?[...scopeSizes][0]:null;
  const lines=msg.replace(/(份|本|册|双面|单面|留白)(?=(?:评分表|报名表|承诺书|附件[一二三四五六七八九十0-9]*|签到表).{0,5}(?:单独|另印|另打))/g,'$1，').split(/[,，、;；。!\n]+/).filter(Boolean);
  for(const line of lines){
@@ -98,13 +98,13 @@ export function propose(input,board,focus){
    if(!items.length)fail('找不到材料，请重新选择。');
    if(items.length!==j.items.length){
     j.items=j.items.filter(r=>r.file!==hit.file);j.fixed=false;check(j);
-    const sub={...j,items,name:hit.file,size:defaultPaper||(j.binding==='book'&&/双面|单面/.test(msg)?'A4':j.size),q:1,binding:'loose',fixed:false,baseline:null,selected:1,orderMessage:''};
+    const sub={...j,reserve:[],items,name:hit.file,size:defaultPaper||(j.binding==='book'&&/双面|单面/.test(msg)?'A4':j.size),q:1,binding:'loose',fixed:false,baseline:null,selected:1,orderMessage:''};
     if(jobs.length===64)fail('每个工程最多 64 项任务。');
     jobs.push(sub);hit.i=jobs.length-1;j=sub;
    }
    notes.push(stem(hit.file)+' 单独打印');changed=true;
   }
-  if(/(?:改|换)成(?:横向|纵向)|彩色|彩印|黑白|胶装|左侧装订|右侧装订|订书|签[字名]|盖章|缩印|装订线|页码|最终版|最新|替换|删除文件/.test(line))review.push('需要手动核对：'+line);
+  if(/(?:改|换)成(?:横向|纵向)|彩色|彩印|黑白|左侧装订|右侧装订|订书|签[字名]|盖章|缩印|装订线|页码|最终版|最新|替换|删除文件/.test(line))review.push('需要手动核对：'+line);
   if(/(?:不要|不用|不必)留白/.test(line)&&/封面/.test(line)){cover=false;continue}
   if(/封面(?:的)?(?:背面|反面)?(?:不留白|取消留白|也印)|取消封面.{0,4}留白/.test(line)){cover=false;continue}
   const isCover=/封面.{0,8}(?:单面|背面留白|反面留白|背面空白|留空|背面空着|留白)|单面封面/.test(line);
@@ -116,11 +116,11 @@ export function propose(input,board,focus){
    if(q.length>1&&!/改成|改为/.test(line))fail('有多个份数，请分开写明每份材料各印几份。');
    j.q=k;matched=changed=true;
   }
-  const format=line.match(/A(\d+)/i);if(format){if(!/^[456]$/.test(format[1]))fail('目前成品支持 A4、A5、A6。');j.size='A'+format[1];matched=changed=true}
+  const format=line.match(/[AB]\d+/i);if(format){if(!Object.hasOwn(sizes,format[0].toUpperCase()))fail('目前支持 A4、A5、A6、B5、B6。');j.size=format[0].toUpperCase();matched=changed=true}
   if(/双面|正反面|两面/.test(line)&&/三孔|两孔|双孔/.test(line))fail('暂不支持双面打孔，请选择双面散页或单面打孔。');
   if(/双面|正反面|两面/.test(line)&&/单面/.test(line)&&!isCover)fail('同一句里有两种单双面要求，请写明分别对应哪份材料。');
-  const b=/骑马钉|小册子/.test(line)?'book':/三孔/.test(line)?'three':/两孔|双孔/.test(line)?'two':/双面|正反面|两面/.test(line)?'duplex':!isCover&&/单面|散页/.test(line)?'loose':null;
-  if(b){j.binding=b;if(!format&&b!=='book'&&board[focus].binding==='book'&&j.size==='A5'&&!/A5/i.test(msg))j.size='A4';matched=changed=true}
+  const b=/锁线胶装|锁线装/.test(line)?'sewn':/无线胶装|胶装/.test(line)?'glue':/骑马钉|小册子/.test(line)?'book':/三孔/.test(line)?'three':/两孔|双孔/.test(line)?'two':/双面|正反面|两面/.test(line)?'duplex':!isCover&&/单面|散页/.test(line)?'loose':null;
+  if(b){j.binding=b;if(!format&&!['book','glue','sewn'].includes(b)&&board[focus].binding==='book'&&j.size==='A5'&&!/A5/i.test(msg))j.size='A4';matched=changed=true}
   if(/末页.*封底|最后一页.*封底|修复封底|封底归位/.test(line)){j.binding='book';j.protect=true;j.fixed=true;matched=changed=true}
   if(/封底留白|封底空白/.test(line)){j.binding='book';j.fixed=j.protect=false;matched=changed=true}
   if(/^(?:今天|明天|后天|这周|下周)?(?:我)?(?:需要|要|得)?(?:交|提交|上交)?(?:实验报告|报告|论文|作业|正文|材料)$/.test(line))matched=true;
@@ -129,7 +129,7 @@ export function propose(input,board,focus){
  if(cover!==null){
   const a=main.items.filter(r=>!r.coverBlank);
   if(cover){
-   if(main.binding==='book'&&!/骑马钉|小册子/.test(msg)){main.binding='duplex';if(!/A[456]/i.test(msg))main.size='A4'}
+   if(main.binding==='book'&&!/骑马钉|小册子/.test(msg)){main.binding='duplex';if(!/(?:A[456]|B[56])/i.test(msg))main.size='A4'}
    if(main.binding!=='duplex')fail('封面单面、正文双面需要普通双面排版。请写明「正文双面，封面背面留白」。');
    const ids=a.map((r,i)=>/封面|cover/i.test(r.file)?i:-1).filter(i=>i>=0);
    if(ids.length===1&&ids[0]!==0){a.unshift(...a.splice(ids[0],1));notes.push('已把封面文件移到最前面')}
@@ -140,7 +140,7 @@ export function propose(input,board,focus){
   main.items=a;main.selected=1;changed=true;
  }
  const live=jobs.filter(x=>x.items.length);if(!live.length)fail('操作后没有可打印的内容。');
- if(live.reduce((n,x)=>n+x.items.length,0)>128)fail('整个工程最多 128 页。');
+
  for(const x of live){
   if(x.binding!=='duplex')x.items=x.items.filter(r=>!r.coverBlank);
   if(x.binding!=='book')x.fixed=false;

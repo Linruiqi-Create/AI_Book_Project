@@ -8,7 +8,7 @@ function signature(item){
 }
 export function capturePrint(src,plan,format,margin){
  const punched=['two','three'].includes(plan.binding);
- return {spec:[plan.binding||'book',format,punched?margin:0].join('/'),
+ return {spec:[plan.binding||'book',format,punched?margin:0,plan.paper,plan.weight,plan.bleed].join('/'),
   sheets:stockSheets(plan).map(faces=>faces.map(pair=>pair.map(page=>signature(src.items[page.source-1]))))};
 }
 export function changedSheets(previous,src,plan,format,margin){

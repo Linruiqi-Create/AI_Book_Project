@@ -1,4 +1,5 @@
 import {fresh,importSet,newBlank} from './materials.js';
+import {stockOf,sizes} from './order.js';
 import {names,layout} from './planner.js';
 // Project files carry PDF originals, editable content and local resources, never server URLs.
 const bytes=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
@@ -9,11 +10,12 @@ function png(image){
 }
 const decode=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
 export async function archive(board,focus,message){
- if(board.reduce((a,j)=>a+j.items.length,0)>128)throw Error('保存工程最多支持 128 页，请分开保存。');
+
  const sources=[],seen=new Map(),jobs=[];
- for(const {items,q,margin,size,binding,protect,fixed,name,selected,orderMessage} of board){
+ for(const job of board){
+  const {items,reserve=[],q,margin,size,binding,protect,fixed,name,selected,orderMessage}=job;
   const pages=[];
-  for(const item of items){
+  for(const item of items.concat(reserve)){
    const {file,origin,turn,patches,edited,continued,manual,coverBlank}=item;
    const key=item.inputFile||item.base;
    if(!seen.has(key)){
@@ -26,9 +28,9 @@ export async function archive(board,focus,message){
      sources.push({surface:await png(item.base),blocks,runs:item.runs,ratio:item.ratio,flow:item.flow});
     }
    }
-   pages.push({file,origin,turn,patches,edited,continued,coverBlank,ref:seen.get(key)});
+   pages.push({file,origin,turn,patches,edited,continued,coverBlank,padding:item.padding,ref:seen.get(key)});
   }
-  jobs.push({pages,q,margin,size,binding,protect,fixed,name,selected,orderMessage});
+  jobs.push({...stockOf(job),active:items.length,pages,q,margin,size,binding,protect,fixed,name,selected,orderMessage});
  }
  const data=JSON.stringify({format:'Paperverse/1',jobs,sources,focus,message});
  if(data.length>160*1024**2)throw Error('工程超过 160 MB，请分开保存。');return data;
@@ -41,10 +43,10 @@ async function canvas(data){
 export async function unarchive(file,progress){
  if(file.size>160*1024**2)throw Error('工程超过 160 MB。');
  const x=JSON.parse(await file.text());ensure(x.format==='Paperverse/1'&&Array.isArray(x.jobs)&&x.jobs.length&&x.jobs.length<=64&&Number.isInteger(x.focus)&&x.jobs[x.focus]);
- const cache=new Map(),jobs=[];let count=0;
+ const cache=new Map(),jobs=[];
  for(const j of x.jobs){
-  ensure(Array.isArray(j.pages)&&j.pages.length&&j.pages.length<=64&&Object.hasOwn(names,j.binding)&&['A4','A5','A6'].includes(j.size)&&Number.isInteger(j.q)&&j.q>0&&j.q<=999&&typeof j.name==='string'&&Number.isInteger(j.margin)&&j.margin>=0&&j.margin<=22);
-  count+=j.pages.length;ensure(count<=128);
+  ensure(Array.isArray(j.pages)&&j.pages.length&&Object.hasOwn(names,j.binding)&&Object.hasOwn(sizes,j.size)&&Number.isInteger(j.q)&&j.q>0&&j.q<=999&&typeof j.name==='string'&&Number.isInteger(j.margin)&&j.margin>=0&&j.margin<=22);
+  const active=j.active??j.pages.length;ensure(Number.isInteger(active)&&active>0&&active<=j.pages.length);
   const items=[];
   for(const t of j.pages){
    const {file,origin,turn,patches,ref,edited,continued,coverBlank}=t;
@@ -59,9 +61,9 @@ export async function unarchive(file,progress){
     }
    }
    const base=cache.get(ref)[f.data?origin-1:0];ensure(base);
-   const {id,...props}=base;items.push(fresh({...props,file,origin,turn,patches,edited,continued,coverBlank,rendered:null}));
+   const {id,...props}=base;items.push(fresh({...props,file,origin,turn,patches,edited,continued,coverBlank,padding:!!t.padding,rendered:null}));
   }
-  const job={name:j.name,items,q:j.q,margin:j.margin,size:j.size,binding:j.binding,fixed:!!j.fixed,protect:!!j.protect,orderMessage:String(j.orderMessage||''),selected:j.selected};
+  const job={...stockOf(j),reserve:items.splice(active),name:j.name,items,q:j.q,margin:j.margin,size:j.size,binding:j.binding,fixed:!!j.fixed,protect:!!j.protect,orderMessage:String(j.orderMessage||''),selected:j.selected};
   ensure(Number.isInteger(j.selected)&&layout(job).slots[j.selected-1]);jobs.push(job);
  }
  return {jobs,focus:x.focus,message:String(x.message||'')};

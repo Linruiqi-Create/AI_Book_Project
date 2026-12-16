@@ -4,9 +4,9 @@ import {makeFile} from './pdf.js';
 // A print run has a physical sheet boundary between every two copies and tasks.
 export function runInfo(jobs){
  const first=stats(jobs[0]),papers=jobs.map(stats),count=papers.reduce((a,x)=>a+x.count,0);
- const double=jobs.some(j=>['duplex','book'].includes(j.binding));
+ const double=jobs.some(j=>['duplex','book','glue','sewn'].includes(j.binding));
  const book=jobs[0].binding==='book';
- const reason=papers.some(x=>!x.valid)?'请先处理封底':papers.some(x=>x.stock!==first.stock)||jobs.some(j=>(j.binding==='book')!==book)?'纸型或方向不同，请分任务输出':count>256?'超过 256 张，请分任务打印或使用单份文件':'';
+ const reason=papers.some(x=>!x.valid)?'请先处理封底':papers.some(x=>x.stock!==first.stock)||jobs.some(j=>j.size!==jobs[0].size||(j.bleed||0)!==(jobs[0].bleed||0))||jobs.some(j=>(j.binding==='book')!==book)?'纸型或方向不同，请分任务输出':jobs.some(j=>j.paper!==jobs[0].paper||j.weight!==jobs[0].weight)?'纸张材质或克重不同，请分任务输出':'';
  return {reason,count,double,stock:first.stock,note:`${first.stock} ${book?'横向':'纵向'} · ${double?(book?'双面短边翻转':'双面长边翻转'):'单面'} · 实际大小`};
 }
 export async function packet(jobs,progress){
@@ -20,7 +20,7 @@ export async function packet(jobs,progress){
    // Separate page nodes share the same fonts and artwork.
    const copy=doc.addPage([page.getWidth(),page.getHeight()]);
    for(const [key,value] of page.node.entries())if(key.toString()!=='/Parent')copy.node.set(key,value);
-   if(double&&!['book','duplex'].includes(j.binding))doc.addPage([page.getWidth(),page.getHeight()]);
+   if(double&&!['book','duplex','glue','sewn'].includes(j.binding))doc.addPage([page.getWidth(),page.getHeight()]);
   }
  }
  return doc.save();
