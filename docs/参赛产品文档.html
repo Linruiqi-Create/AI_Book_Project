@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>纸境 Paperverse · 1.3.0 参赛产品文档</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0 auto;width:210mm;font:10.5pt/1.64 'Microsoft YaHei',sans-serif;color:#213632;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{padding:12mm 15mm 0}header{border-top:5px solid #174d3b;padding-top:4mm}small{display:flex;justify-content:space-between;font-size:9.5pt;letter-spacing:.04em;font-weight:600;color:#26644a}h1{font-size:26pt;line-height:1.35;color:#123829;margin:3mm 0 2mm}em{font:italic 25pt Georgia}header p{font-size:11.5pt;color:#45665a}p{margin:0 0 1.5mm}h2{font-size:12.6pt;color:#15533d;margin:0 0 1.3mm}section{border-bottom:1px solid #cbdcd3;padding:3mm 0 2mm}b{color:#174d3b}aside{display:flex;align-items:center;gap:5mm;background:#edf5ef;margin:3mm 0 1mm;padding:3.8mm 4mm;border-radius:2mm}aside div{flex:1}aside strong{display:block;font:600 15pt 'Microsoft YaHei';color:#174d3b}aside div+div{border-left:1px solid #b6cbbf;padding-left:4mm}aside span{font-size:9pt;color:#415e51}footer{padding-top:3mm;font-size:9pt;color:#4e6b61}a{color:#16563f;text-decoration:none}
+</style><main>
+<header><small>曲阜师范大学 · AI 创未来 Vibe Coding 大赛<span>赛道二　身边实体 AI 助手　 /　v1.3.0</span></small><h1>纸境 <em>Paperverse</em>　校园打印助手</h1><p>从一条打印通知，到能逐页检查、逐张核对的实体样书。</p></header>
+<section><h2>01　生活背景与需求</h2><p>“报告双面印三份，封面背面留白，评分表只交一张。”直接合印会多印两张评分表。换成胶装，内侧的字还可能被书脊挡住。纸境让学生在付印前检查这些问题。</p>
+<aside><div><strong>16 张 A4</strong><span>校园试印：3 份 × 5 张 ＋ 1 张评分表</span></div><div><strong>3 项风险 · 9 项复核</strong><span>四页印前样张：A5、无线胶装、3 mm 出血</span></div></aside></section>
+<section><h2>02　目标用户</h2><p>需要提交实验报告或课程作品的学生、汇总材料的小组负责人，以及校园打印店接单人员。</p></section>
+<section><h2>03　功能与使用流程</h2><p><b>整理材料：</b>导入 PDF、DOCX、图片或文本，粘贴通知，核对材料分组、单双面、份数和留白。</p><p><b>三维核样：</b>拖动纸页重排，查看正反面和打孔位置。设置纸厚、装订和勒口，展开封面看折线。</p><p><b>印前检查：</b>按页查看出血、安全区、字体、清晰度和色彩提示。点问题定位，下载完整报告。例如样张第 1 页有 61.56 PPI 的低清图片，第 2 页四边出血达到 3 mm，但字体仍需处理。</p><p><b>交付：</b>确认后导出整单 PDF 或调起系统打印。独立封面另印，改稿后可按受影响的纸张补印。</p></section>
+<section><h2>04　AI 辅助与个人判断</h2><p>我用 Codex 辅助实现书页交互、打印规则和测试，试用后决定从固定示例改为可导入自己文件的工作台。运行时可选豆包整理复杂要求，由本机校验分组和计算张数，用户核对后才应用。</p></section>
+<section><h2>05　MCP 接入</h2><p>未接入。可选的豆包直连使用火山方舟 API，离线印前检查不依赖模型。</p></section>
+<section><h2>06　迭代计划与实际改进</h2><p>最初计划用三维书本解释封底错位。为处理真实订单，1.1 增加材质、克重、胶装和出血；1.2 加入独立封面与书脊计算；1.3 将检查结果定位到具体纸页，并给出处理建议。</p></section>
+<footer><b>本地体验</b>　解压后打开「体验版/纸境.html」，选择「tests/印前样张.pdf」，按上方参数核对。<br><b>代码与迭代</b>　<a href="https://github.com/Linruiqi-Create/AI_Book_Project">https://github.com/Linruiqi-Create/AI_Book_Project</a></footer></main></html>

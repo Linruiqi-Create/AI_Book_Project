@@ -2,3 +2,5 @@
 /index.html -text
 /体验版/** -text
 *.cmd text eol=crlf
+/docs/样张检查报告.txt -text whitespace=cr-at-eol
+/下载/SHA256.txt text eol=lf
