@@ -2,7 +2,7 @@
 import {numberOf} from './intent.js';
 import {paperPlan,newBlank,fresh,shifted,revised} from './materials.js';
 import {sizes,stockOf,stockName,stockText} from './order.js';
-export const layout=j=>({...paperPlan(j.items.length,j.fixed,j.protect,j.binding),...stockOf(j)});
+export const layout=j=>({...paperPlan(j.items.length,!j.cover?.separate&&j.fixed,!j.cover?.separate&&j.protect,j.binding),...stockOf(j)});
 export const names={glue:'无线胶装 · 双面',sewn:'锁线胶装 · 双面',book:'骑马钉 · 短边翻转',duplex:'双面 · 长边翻转',loose:'单面',two:'双孔 · 单面',three:'三孔 · 单面'};
 export function stats(j){
  const p=layout(j),stock=stockName(j.size,p.binding,p.bleed);
@@ -24,7 +24,7 @@ const fail=msg=>{throw Error(msg)};
 function check(j){
  if(!j.items.length)fail('这项任务需要至少一页。');
 
- if(j.items.length===1&&j.binding==='book')j.binding='loose';
+ if(j.items.length===1&&j.binding==='book'&&!j.cover?.separate)j.binding='loose';
  j.selected=Math.min(layout(j).total,Math.max(1,j.selected||1));
 }
 export function replaceFile(j,file,items){
@@ -98,7 +98,7 @@ export function propose(input,board,focus){
    if(!items.length)fail('找不到材料，请重新选择。');
    if(items.length!==j.items.length){
     j.items=j.items.filter(r=>r.file!==hit.file);j.fixed=false;check(j);
-    const sub={...j,reserve:[],items,name:hit.file,size:defaultPaper||(j.binding==='book'&&/双面|单面/.test(msg)?'A4':j.size),q:1,binding:'loose',fixed:false,baseline:null,selected:1,orderMessage:''};
+    const sub={...j,cover:undefined,jacket:null,reserve:[],items,name:hit.file,size:defaultPaper||(j.binding==='book'&&/双面|单面/.test(msg)?'A4':j.size),q:1,binding:'loose',fixed:false,baseline:null,selected:1,orderMessage:''};
     if(jobs.length===64)fail('每个工程最多 64 项任务。');
     jobs.push(sub);hit.i=jobs.length-1;j=sub;
    }

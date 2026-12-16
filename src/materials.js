@@ -5,7 +5,7 @@ let serial=0;
 export const fresh=data=>({id:++serial,turn:0,flags:[],ratio:Math.SQRT1_2,patches:[],...data});
 export function records(data){return data.items||data.pages.map((base,i)=>fresh({base,file:data.name,origin:i+1,original:data.original,ratio:data.ratios?.[i]||Math.SQRT1_2,flags:data.flags?.filter(f=>f.page===i+1).map(f=>f.kind)||[],runs:data.runs?.[i]||[],notes:data.notes}))}
 export function paperPlan(n,fixed,protect,binding){
- if(binding==='book'&&n>1)return plan(n,fixed,protect);
+ if(binding==='book'&&(n>1||!protect))return plan(n,fixed,protect);
  if(isDuplex(binding)){
   const total=n+n%2;
   return {binding,n,total,sheets:total/2,extra:total-n,back:n,fixed:false,protect:false,valid:true,

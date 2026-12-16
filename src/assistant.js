@@ -105,7 +105,7 @@ export function assistant(api){
   const section=$('tasks');if(!api.has()){section.hidden=true;bar.value='';status('');return}
   const {jobs,focus}=read();section.hidden=false;
   $('fix').title=jobs.length>1?'只处理当前任务':'';
-  $('jobSummary').textContent=`${jobs.length} 项任务 · 共 ${tally(jobs)} 张`;const tabs=$('jobTabs');tabs.replaceChildren();
+  $('jobSummary').textContent=`${jobs.length} 项任务 · 共 ${tally(jobs)} 张`;if(jobs.some(j=>j.cover?.separate&&['glue','book','sewn'].includes(j.binding)))$('jobSummary').textContent+='（不含封面）';const tabs=$('jobTabs');tabs.replaceChildren();
   for(const [i,j] of jobs.entries()){
    const tab=button('',()=>{if(i!==focus){status('');apply({...read(),focus:i},false)}});tab.setAttribute('aria-pressed',i===focus);tab.dataset.job=i;
    tab.append(node('b',taskName(j)),node('small',`${j.q} 份 · ${stats(j).count} 张`));tabs.append(tab);
@@ -133,6 +133,10 @@ export function assistant(api){
   dialog(single?`仅打印第 ${state.jobs[state.focus].selected} 页`:all?'打印整单':'打印当前任务',`<div id="runJobs"></div><p id="runNote"></p><p id="runWarn"></p><button class="dark" id="printNow">${icon('print')} 调起系统打印</button><button class="sub" id="bundlePDF">${icon('download')} 下载按份排好的 PDF</button><button class="sub" id="onePDF">当前任务 · 导出单份 / 工单</button><p id="runState" role="status"></p>`);
   rows($('runJobs'),jobs);$('runNote').textContent=info.reason||`共 ${info.count} 张纸。已按份数排好，系统份数选 1。${info.note}。${info.double?'保留空白面，关闭跳过空白页。':''}`;
   const warnings=[];
+  if(jobs.some(j=>j.cover?.separate&&['glue','sewn','book'].includes(j.binding))){
+   warnings.push('独立封面需另行导出。这里的张数、系统打印及整单 PDF 仅含内页。');
+   $('onePDF').textContent='导出当前任务的封面、内页与工单';
+  }
   if(jobs.some(j=>j.binding==='sewn'))warnings.push('锁线胶装按阅读顺序交付，分帖拼版由印厂完成。');
   if(info.double&&jobs.some(j=>!['book','duplex','glue','sewn'].includes(j.binding)))warnings.push('单面任务已补空白背面，整单使用双面。');
   if(jobs.some(j=>isPunch(j.binding)&&j.items.some(x=>unsafe(x.rendered||x.base,j.size,j.binding,j.margin))))warnings.push('有打孔风险，请先检查装订留边。');

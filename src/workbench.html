@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f9f6"><title>纸境 Paperverse · 打印助手</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f9f6"><title>纸境 Paperverse 1.2 · 书籍印刷</title>
 <link rel="icon" href="./src/mark.svg"><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/desk.css"><link rel="stylesheet" href="./src/edit.css"><link rel="stylesheet" href="./src/proof.css"><link rel="stylesheet" href="./src/assistant.css"><link rel="stylesheet" href="./src/print.css"></head>
 <body class="empty">
 <header><div class="logo"><img width="34" height="34" src="./src/mark.svg" alt=""><strong>纸境</strong><b>Paperverse</b></div><i class="line"></i>
-<span class="deskName">打印助手</span><div class="document"><i data-icon="file"></i><span id="filename"></span><button id="example" title="选择示例或下载示例 PDF">示例 <i data-icon="down"></i></button><button id="clearFile" title="关闭当前文件" aria-label="关闭当前文件"><i data-icon="close"></i></button></div>
+<span class="deskName">书籍印刷　1.2</span><div class="document"><i data-icon="file"></i><span id="filename"></span><button id="example" title="选择示例或下载示例 PDF">示例 <i data-icon="down"></i></button><button id="clearFile" title="关闭当前文件" aria-label="关闭当前文件"><i data-icon="close"></i></button></div>
 <nav><button id="openWork"><i data-icon="file"></i>打开工程</button><button id="saveWork" title="下载可重新打开的工程"><i data-icon="download"></i>保存工程</button><button id="orderDialog" hidden><i data-icon="order"></i>核对订单</button><button class="sub" id="import" title="替换整个工作台。替换单个材料请点击右侧材料。"><i data-icon="upload"></i>换整稿</button><button id="export" class="dark" disabled><i data-icon="download"></i>导出</button><i class="line"></i><button id="help" aria-label="帮助" title="操作帮助"><i data-icon="help"></i></button></nav><input type="file" hidden multiple accept=".paperverse,.pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp" id="file"></header>
 <main><div id="desk">
 <section id="stage" aria-label="印前打样工作台">
@@ -12,8 +12,9 @@
 <div id="canvasTools" hidden><button id="sortMode" aria-pressed="true" title="拖动纸张重排"><i data-icon="move"></i>排序</button><button id="panMode" aria-pressed="false" title="拖动画布 · 也可按住空格"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7q0 7-6 7-4 0-6-3l-4-6q-1-3 2-2z"/></svg>平移</button></div><div id="pageEdit" hidden><button id="rotatePage" title="顺时针旋转当前原稿页 90°"><i data-icon="turn"></i><span>旋转本页</span></button><button id="restorePage" title="还原此页方向" hidden>还原</button></div><button id="wide" aria-label="专注预览" title="专注预览 (F)"><i data-icon="expand"></i></button>
 <canvas id="scene"></canvas>
 <section id="welcome" aria-label="装订效果预览">
- <div class="stageTitle"><b><i data-icon="book"></i>成品预览</b><button id="reopenFan"><i data-icon="replay"></i>重播动画</button></div>
- <div id="opening"><canvas id="paperFan" aria-label="样书装订动画，拖动可调整角度"></canvas></div>
+ <div class="stageTitle"><b><i data-icon="book"></i>书籍预览</b><button id="reopenFan"><i data-icon="replay"></i>重播动画</button></div>
+ <div id="designModes"><button id="solidView" aria-pressed="true">成品预览</button><button id="spreadView">封面展开</button></div>
+ <div id="layoutProof" hidden><canvas id="spreadCanvas"></canvas><div id="spreadFoot"><strong id="spreadSize"></strong><p id="spreadNote"></p><button id="switchSide">查看内侧</button></div></div><div id="opening"><canvas id="paperFan" aria-label="样书装订动画，拖动可调整角度"></canvas></div>
  <div class="sampleCaption"><div id="stockLabel"></div><p id="processLabel" aria-live="polite"></p></div>
  <div class="previewBottom"><span><i data-icon="drag"></i>拖动旋转</span><div class="zoomBox"><button id="demoMinus" aria-label="缩小样书"><i data-icon="minus"></i></button><button id="demoReset" title="复位">100%</button><button id="demoPlus" aria-label="放大样书"><i data-icon="plus"></i></button></div><span id="demoBadge">装订示意</span></div>
 </section><div id="labels"></div><div id="flat" hidden></div>
@@ -34,13 +35,13 @@
 </div>
 <aside><section id="tasks" class="panel" hidden><div class="heading"><strong id="jobSummary"></strong><button id="runAll"></button></div><div id="jobTabs"></div><div class="taskOptions"><button id="taskFiles"></button><button id="compareLayouts">帮我选排法</button></div></section><section class="panel" id="setup">
  <div class="heading setupTitle"><h1>打印设置</h1><button id="resetSpec"><i data-icon="reset"></i>重置设置</button></div>
- <div id="fileStart">
-  <button id="pickFile"><i data-icon="upload"></i><span>选择文件<span> 或拖放到此处</span></span></button>
+ <div class="jobMode" id="jobMode"><button id="bodyTab" aria-pressed="true">内页与装订</button><button id="coverTab" aria-pressed="false">封面与书脊</button></div><div id="bodySpec"><div id="fileStart">
+  <button id="pickFile"><i data-icon="upload"></i><span>选择内页文件<span> 或拖放到此处</span></span></button>
   <div class="fileMeta"><span>PDF、DOCX、图片、文本 · 48 MB 内</span><button id="trySample">试用示例<i data-icon="next"></i></button></div>
   <details id="briefStart"><summary>添加打印要求（可选）</summary><textarea id="initialBrief" rows="2" maxlength="3000" aria-label="打印要求" placeholder="例如，报告 A4 双面印三份"></textarea><button id="readBrief"><i data-icon="order"></i>读取要求文本</button></details>
  </div>
  <div class="specSection"><div class="pairFields">
-  <label>打印页数<span class="unit"><input type="text" inputmode="numeric" pattern="[0-9]+" id="pageCount" value="32" aria-label="打印页数" required><span>页</span></span></label>
+  <label><span id="pagesLabel">打印页数</span><span class="unit"><input type="text" inputmode="numeric" pattern="[0-9]+" id="pageCount" value="32" aria-label="打印页数" required><span>页</span></span></label>
   <label>印刷份数<span class="step"><button id="less" aria-label="减少份数"><i data-icon="minus"></i></button><input id="copies" aria-label="印刷份数" type="number" min="1" max="999" value="1"><button id="more" aria-label="增加份数"><i data-icon="plus"></i></button></span></label>
  </div><div id="pageNote"></div></div>
  <div class="specSection">
@@ -48,10 +49,10 @@
   <select id="size" aria-label="成品尺寸" hidden><option>A4</option><option selected>A5</option><option>A6</option><option>B5</option><option>B6</option></select>
   <div class="formats" role="group" aria-label="选择纸张尺寸"><button data-format="A4">A4</button><button data-format="A5">A5</button><button data-format="A6">A6</button><button data-format="B5">B5</button><button data-format="B6">B6</button></div>
   <div class="pairFields">
-   <label>纸张材质<span class="select"><select id="paper" aria-label="纸张材质"></select><i data-icon="down"></i></span></label>
-   <label>纸张克重<span class="unit"><input id="weight" type="number" list="weights" value="80" min="1" max="2000" step="1" required aria-label="纸张克重"><span>g/m²</span></span></label>
+   <label>内页纸张<span class="select"><select id="paper" aria-label="纸张材质"></select><i data-icon="down"></i></span></label>
+   <label>内页克重<span class="unit"><input id="weight" type="number" list="weights" value="80" min="1" max="2000" step="1" required aria-label="纸张克重"><span>g/m²</span></span></label>
   </div>
-  <datalist id="weights"><option value="60"></option><option value="70"></option><option value="80"></option><option value="90"></option><option value="100"></option><option value="105"></option><option value="120"></option><option value="128"></option><option value="150"></option><option value="157"></option><option value="180"></option><option value="200"></option><option value="250"></option><option value="300"></option><option value="350"></option></datalist>
+  <div class="thickField"><label>内页单张厚度<span class="unit"><input aria-label="内页单张厚度" id="innerCaliper" type="number" value="0.1" min="0.001" max="5" step="0.001" ><span>mm</span></span></label><small>以实测纸厚为准</small></div><datalist id="weights"><option value="60"></option><option value="70"></option><option value="80"></option><option value="90"></option><option value="100"></option><option value="105"></option><option value="120"></option><option value="128"></option><option value="150"></option><option value="157"></option><option value="180"></option><option value="200"></option><option value="250"></option><option value="300"></option><option value="350"></option></datalist>
   <div class="bleedRow"><label for="bleed">四周出血</label><div><button data-bleed="0">无</button><button data-bleed="3">3 mm</button><span class="unit"><input type="number" id="bleed" min="0" max="20" step="0.1" value="0" required aria-label="出血线设置"><span>mm</span></span></div></div>
   <div id="bleedNote" hidden></div>
  </div>
@@ -69,7 +70,24 @@
    <p id="bindingNote" hidden></p>
   </div>
  </div>
- <div id="usage" role="status"></div><p id="wordTip" hidden>DOCX 已按正文重排，请核对表格、图片和分页。保留原版式请使用 PDF。</p>
+ </div>
+<div id="coverSpec" hidden>
+ <div class="coverHeader"><label><input type="checkbox" id="separate">独立封面</label><span id="coverStatus"></span></div>
+ <p id="coverHelp"></p>
+ <div id="coverFields">
+  <div class="pairFields"><label>封面来源<span class="select"><select id="coverStyle"><option value="plain">空白版式</option><option value="palm">棕榈志样式</option><option value="upload">自备文件</option></select><i data-icon="down"></i></span></label><button id="uploadCover"><i data-icon="upload"></i>上传封面</button></div>
+  <input type="file" id="coverFile" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden>
+  <div id="coverName"><span></span><button id="discardCover" aria-label="移除封面文件">移除</button></div>
+  <p id="coverHint"></p>
+  <div class="pairFields"><label>封面纸张<span class="select"><select id="coverPaper"></select><i data-icon="down"></i></span></label><label>封面克重<span class="unit"><input aria-label="封面克重" id="coverWeight" type="number" value="250" min="1" max="2000" step="1" list="weights"><span>g/m²</span></span></label></div><div class="pairFields"><label>封面单张厚度<span class="unit"><input aria-label="封面单张厚度" id="caliper" type="number" value="0.28" min="0.001" max="5" step="0.001" ><span>mm</span></span></label><label>外侧覆膜<span class="select"><select id="finish"><option value="无">无</option><option value="哑膜">哑膜</option><option value="亮膜">亮膜</option><option value="触感膜">触感膜</option></select><i data-icon="down"></i></span></label></div><div class="pairFields"><label>封面四周出血<span class="unit"><input aria-label="封面四周出血" id="coverBleed" type="number" value="3" min="0" max="20" step="0.1" ><span>mm</span></span></label><label>左右勒口各<span class="unit"><input aria-label="左右勒口各" id="flap" type="number" value="0" min="0" max="200" step="0.5" ><span>mm</span></span></label></div>
+  <label id="insideLabel"><input type="checkbox" id="inside">印刷内侧（封二、封三）</label>
+ </div>
+ <div id="spineFields"><div class="specHead"><b>书脊宽度</b><span id="resultWidth"></span></div>
+ <div id="glueFields"><div class="pairFields"><label>工艺补偿<span class="unit"><input aria-label="工艺补偿" id="offset" type="number" value="0" min="-50" max="50" step="0.01" ><span>mm</span></span></label><label>指定书脊宽度<span class="unit"><input aria-label="指定书脊宽度" id="manual" type="number" value="" min="0.001" max="500" step="0.001" placeholder="自动"><span>mm</span></span></label></div>
+ <div id="spineType"><div class="pairFields"><label>书脊文字<input type="text" id="spineText" maxlength="80" placeholder="可选"></label><label>文字方向<span class="select"><select id="direction"><option value="down">从上往下</option><option value="up">从下往上</option></select><i data-icon="down"></i></span></label></div></div></div><p id="spineHelp"></p></div>
+ <div class="coverActions"><button id="showFlat">封面展开</button><button id="saveCover"><i data-icon="download"></i>导出封面 PDF</button></div>
+</div><div id="metrics" aria-live="polite"></div>
+<div id="usage" role="status"></div><p id="wordTip" hidden>DOCX 已按正文重排，请核对表格、图片和分页。保留原版式请使用 PDF。</p>
 </section><div class="panel preflight"><div class="heading"><h1>印前检查</h1><div id="badge"></div></div>
 <h2 id="issue"></h2><p id="reason"></p>
 <button id="track" title="从选中页找到实际印张 · T"><span class="trackGlyph"><i data-icon="sheet"></i></span><span><b>追页打样</b><small id="trackHint"></small></span><i data-icon="next"></i></button>

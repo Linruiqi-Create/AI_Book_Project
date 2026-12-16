@@ -1,37 +1,26 @@
 import {sizes,isGlue,scaleFor} from './order.js';
+import {botanical,stockTint} from './palm.js';
 import {holes} from './materials.js';
 
 // Orthographic view. Drawing each leaf separately keeps the binding edge visible
 // even on browsers without WebGL. All geometry is in finished-page coordinates.
 export function arrival(canvas){
  const c=canvas.getContext('2d'),get=id=>document.getElementById(id);
- const art=new Image(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
- const colors={'双胶纸':'#f9f9f4','铜版纸':'#ffffff','哑粉纸':'#f3f1ef','轻型纸':'#f4eedb','书写纸':'#f9f7f2','米黄纸':'#f6ebc7','牛皮纸':'#ccab7d','白卡纸':'#fffdf5'};
- let spec,live=false,frame=0,start=0,zoom=1,yaw=.38,pitch=.47,spin=-.32,drag;
+ const colors=stockTint;
+ let spec,live=false,frame=0,start=0,zoom=1,yaw=.46,pitch=.45,spin=-.34,drag;
  const cover=document.createElement('canvas');cover.width=1000;cover.height=1414;
  function paint(){
   const g=cover.getContext('2d'),{paper,photo}=spec;
   g.fillStyle=colors[paper];g.fillRect(0,0,1000,1414);
-  if(photo)g.drawImage(photo,0,0,1000,1414);
-  else{
-   const text=(s,x,y,font)=>{g.font=font;g.fillStyle='#221e39';g.fillText(s,x,y)};
-   const rule=y=>{g.fillStyle='#343049';g.fillRect(85,y,830,3)};
-   text('P A P E R V E R S E     /     S T U D I E S',85,100,'bold 21px Arial');
-   text('Nº  01',831,100,'bold 26px Georgia');rule(132);
-   text('潮 汐',75,337,'bold 178px SimSun,serif');
-   text('Tides',578,338,'italic 148px Georgia,serif');
-   if(art.naturalWidth)g.drawImage(art,105,395,790,790);
-   rule(1246);text('海 洋 自 然 观 察 笔 记',86,1317,'bold 30px SimSun,serif');
-   text('OCEAN  FIELD  NOTES',650,1316,'bold 23px Arial');
-  }
-  if(paper==='铜版纸'){
+  if(photo)g.drawImage(photo,0,0,1000,1414);else botanical(g,0,paper);
+  if(spec.finish==='亮膜'||(!spec.finish&&paper==='铜版纸')){
    const grad=g.createLinearGradient(0,300,850,1050);
    for(const [s,a] of [[0,0],[.43,0],[.57,.25],[.75,0],[1,0]])grad.addColorStop(s,'rgba(255,255,255,'+a+')');
    g.fillStyle=grad;g.fillRect(0,0,1000,1414);
   }
  }
- art.onload=()=>{if(spec){paint();draw()}};art.src=window.shellArt||'./assets/nautilus.webp';
  function draw(){
   cancelAnimationFrame(frame);if(!spec||!live)return;
   const now=performance.now(),t=reduce.matches?1:clamp((now-start)/2200);
@@ -45,7 +34,7 @@ export function arrival(canvas){
   c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,px,py);
   const k=Math.min(px/547,py/546)*scaleFor(size)*zoom;
   const spread=1-ease(.07,.48),close=ease(.67,.94),work=1-close;
-  const layers=sewn?7:12,thick=clamp(5+Math.log2(pages+1)*weight/40,9,58)*(saddle?.59:1);
+  const layers=sewn?7:12,thick=clamp(spec.thickness*d,3,102);
   const a=yaw+(glue?.11:0)+.31*work,b=pitch+.05*work,z=spin-.055*work;
   const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
   const fit=k*(1-work*.18);c.translate(px/2-work*15*k,py*(.51+work*.065));c.scale(fit,fit);c.rotate(z);
@@ -75,7 +64,7 @@ export function arrival(canvas){
    poly([[x,y,r],[x,y+H,r],[x,y+H,r+depth],[x,y,r+depth]],sewn?'#d6cec3':'#aca69f');
    poly([[x,y+H,r],[x+W,y+H,r],[x+W,y+H,r+depth],[x,y+H,r+depth]],i%2?'#e1dbcf':'#c8c3bb');
    plane(x,y,r+depth);
-   c.fillStyle=colors[paper];c.fillRect(0,0,W,H);c.strokeStyle='#5952674a';c.lineWidth=.6;c.strokeRect(0,0,W,H);
+   c.fillStyle=colors[spec.innerPaper||paper];c.fillRect(0,0,W,H);c.strokeStyle='#5952674a';c.lineWidth=.6;c.strokeRect(0,0,W,H);
    if(sewn)line(2,0,2,H,'#948678',2);
    if(i===layers-1&&!loose){
     for(let j=0;j<21;j++)line(28,55+j*14,260-(j%6===5?60:0),55+j*14,'#d5d1ce',2);
@@ -99,9 +88,12 @@ export function arrival(canvas){
    if(fill>0&&fill<1)line(-3,H*fill,height+3,H*fill,'#e68b18',6);
    const coverWidth=close*height;
    if(coverWidth){
-    const g=c.createLinearGradient(0,0,height,0);g.addColorStop(0,'#38314f');g.addColorStop(.52,'#645682');g.addColorStop(1,'#342e51');
+    const g=c.createLinearGradient(0,0,height,0);g.addColorStop(0,'#0e3629');g.addColorStop(.52,'#315c44');g.addColorStop(1,'#0d3326');
     c.fillStyle=g;c.fillRect(0,0,coverWidth,H);
-    if(close>.86){line(coverWidth*.5,24,coverWidth*.5,63,'#e5ddff',2);line(coverWidth*.5,H-35,coverWidth*.5,H-22,'#e5ddff',2)}
+    if(spec.spread&&close>.98&&spec.geo.spine){
+     const m=spec.geo,k=spec.spread.width/m.fullW;
+     c.drawImage(spec.spread,(m.w+m.flap+m.bleed)*k,m.bleed*k,m.spine*k,m.h*k,0,0,coverWidth,H);
+    }else if(close>.86){line(coverWidth*.5,24,coverWidth*.5,63,'#e5ddff',2);line(coverWidth*.5,H-35,coverWidth*.5,H-22,'#e5ddff',2)}
    }
    c.restore();
   }
@@ -137,9 +129,9 @@ export function arrival(canvas){
  }
  function play(){live=true;start=performance.now();draw()}
  function set(next,animate=false){
-  const change=spec?.type!==next.type,refresh=spec?.paper!==next.paper||spec?.photo!==next.photo;
+  const change=spec?.type!==next.type,refresh=spec?.finish!==next.finish||spec?.paper!==next.paper||spec?.photo!==next.photo;
   spec=next;if(refresh)paint();
-  if(change||animate)play();else draw();
+  if(change||animate)play();else{live=true;draw()}
  }
  const resize=new ResizeObserver(draw);resize.observe(canvas);
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch,spin}};
@@ -147,6 +139,6 @@ export function arrival(canvas){
  canvas.onpointercancel=canvas.onpointerup=()=>drag=null;
  function magnify(z){zoom=clamp(z,.6,1.6);get('demoReset').textContent=Math.round(zoom*100)+'%';draw()}
  get('demoMinus').onclick=()=>magnify(zoom-.1);get('demoPlus').onclick=()=>magnify(zoom+.1);
- get('demoReset').onclick=()=>{yaw=.38;pitch=.47;spin=-.32;magnify(1)};
+ get('demoReset').onclick=()=>{yaw=.46;pitch=.45;spin=-.34;magnify(1)};
  return {set,play,stop(){live=false;cancelAnimationFrame(frame)}};
 }

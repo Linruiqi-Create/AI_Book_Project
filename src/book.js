@@ -194,7 +194,7 @@ export class Book {
       if(Math.abs(delta)>.008)settling=true;
       const glide=op>.99&&(drag||Math.abs(page.order-slot)>.001);
       const a=clamp(turn-index),wave=Math.sin(a*PI),ang=a*PI;
-      const base=.016+Math.min(gap*Math.sqrt((this.plan.weight||80)/80),.263/leaves)*mix(leaves-1-index,index,a);
+      const base=.016+Math.min(gap*Math.sqrt((this.plan.innerThickness||.1)/.1),.263/leaves)*mix(leaves-1-index,index,a);
       let at=this.layout(slot);
       if(glide){const lo=Math.floor(page.order),hi=Math.ceil(page.order),u=page.order-lo,l=this.layout(lo),r=this.layout(hi);at={x:mix(l.x,r.x,u),y:mix(l.y,r.y,u),width:mix(l.width,r.width,u),z:.15+Math.abs(delta)*.02}}
       if(held)at={...this.layout(drag.slot),x:drag.x,y:drag.y,z:.95,width:this.layout(drag.slot).width*1.12};

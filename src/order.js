@@ -2,7 +2,7 @@
 export const examples=[12,13,14,16,17];
 export const sizes={A5:[148.5,210,'A4'],A4:[210,297,'A3'],A6:[105,148.5,'A5'],B5:[176,250,'B4'],B6:[125,176,'B5']};
 export function plan(n,move=false,protect=true){
-  if(!Number.isInteger(n)||n<2)throw new RangeError('请选择 至少 2 页的小册子');
+  if(!Number.isInteger(n)||n<1||(n===1&&protect))throw new RangeError('请选择 至少 2 页的小册子');
   const sheets=Math.ceil(n/4),total=sheets*4,extra=total-n;
   const fixed=!!move&&extra>0,back=fixed?total:n;
   const slots=Array.from({length:total},(_,i)=>{

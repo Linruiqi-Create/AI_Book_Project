@@ -1,3 +1,5 @@
+import {coverSettings} from './structure.js';
+import {readJacket} from './jacket.js';
 import {fresh,importSet,newBlank} from './materials.js';
 import {stockOf,sizes} from './order.js';
 import {names,layout} from './planner.js';
@@ -30,7 +32,8 @@ export async function archive(board,focus,message){
    }
    pages.push({file,origin,turn,patches,edited,continued,coverBlank,padding:item.padding,ref:seen.get(key)});
   }
-  jobs.push({...stockOf(job),active:items.length,pages,q,margin,size,binding,protect,fixed,name,selected,orderMessage});
+  const jacket=job.jacket?.file;
+  jobs.push({cover:coverSettings(job.cover),jacket:jacket?{name:jacket.name,type:jacket.type,data:await bytes(jacket)}:null,...stockOf(job),active:items.length,pages,q,margin,size,binding,protect,fixed,name,selected,orderMessage});
  }
  const data=JSON.stringify({format:'Paperverse/1',jobs,sources,focus,message});
  if(data.length>160*1024**2)throw Error('工程超过 160 MB，请分开保存。');return data;
@@ -63,7 +66,8 @@ export async function unarchive(file,progress){
    const base=cache.get(ref)[f.data?origin-1:0];ensure(base);
    const {id,...props}=base;items.push(fresh({...props,file,origin,turn,patches,edited,continued,coverBlank,padding:!!t.padding,rendered:null}));
   }
-  const job={...stockOf(j),reserve:items.splice(active),name:j.name,items,q:j.q,margin:j.margin,size:j.size,binding:j.binding,fixed:!!j.fixed,protect:!!j.protect,orderMessage:String(j.orderMessage||''),selected:j.selected};
+  const jacket=j.jacket?await readJacket(new File([decode(j.jacket.data)],j.jacket.name,{type:j.jacket.type})):null;
+  const job={cover:coverSettings(j.cover),jacket,...stockOf(j),reserve:items.splice(active),name:j.name,items,q:j.q,margin:j.margin,size:j.size,binding:j.binding,fixed:!!j.fixed,protect:!!j.protect,orderMessage:String(j.orderMessage||''),selected:j.selected};
   ensure(Number.isInteger(j.selected)&&layout(job).slots[j.selected-1]);jobs.push(job);
  }
  return {jobs,focus:x.focus,message:String(x.message||'')};

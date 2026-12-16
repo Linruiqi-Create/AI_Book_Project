@@ -80,3 +80,107 @@ aside footer{color:#858194}#tasks #jobTabs:has(>button:only-child){display:none}
  #setup .bindings button{height:54px}.bindings,.otherBindings,.formats{margin-top:7px}
  #setup #usage{padding:8px 10px}.fileMeta,#briefStart{margin-top:5px}.formats{margin-bottom:10px}
 }
+
+/* Paperverse 1.2 */
+:root{--ink:#1e352c;--muted:#64776c;--orange:#237258;--hair:#e0e9e4;--head:58px;--rail:clamp(368px,31.7vw,468px)}
+header{background:#14372d;border-color:#23483a}header #openWork,header #saveWork,header #help,header #filename,header #example,.empty header .deskName,header #orderDialog{color:#e3f6eb}
+header .dark,header .dark:hover:not(:disabled){background:#c9efd8;color:#14372d}
+#stage,body.empty #stage,body.previewing #stage #welcome{background:radial-gradient(ellipse at 54% 35%,#f1faeb 0%,#e1f2e3 52%,#cee8d7 100%);color:#1f4536}
+body.empty #stage:after{background:radial-gradient(#44775626 .7px,transparent .95px) 0 0/21px 21px}
+body.empty #stage:before{opacity:.12}
+#stage .sun{opacity:.23}.stageTitle{top:21px}.stageTitle b svg,.stageTitle b{color:#2f644e}
+#stage #reopenFan,.previewBottom,.zoomBox button,#processLabel{color:#4b6b5b}
+#designModes,.jobMode,.coverActions{display:flex;align-items:center;gap:4px}
+#designModes{position:absolute;top:20px;left:50%;transform:translateX(-50%);padding:4px;background:#ffffffad;border:1px solid #fff;border-radius:12px;z-index:3}
+#designModes button{color:#577163;font-size:13px;padding:8px 18px}
+#designModes button[aria-pressed=true],.modes button.active,#setup #saveCover,#runAll{background:#225b46;color:white}
+#designModes button[aria-pressed=false]:hover{background:#deeee4}
+#layoutProof{position:absolute;inset:0;pointer-events:none}
+#spreadCanvas{position:absolute;left:4%;width:92%;height:calc(100% - 182px);top:80px}
+#spreadFoot{position:absolute;bottom:29px;left:8px;right:8px;pointer-events:auto}
+#spreadFoot strong{font-size:16px}#spreadNote{font-size:12px;margin-top:5px;color:#5a7566}
+#switchSide{margin:8px auto 0;background:#ffffffcf;color:#236449;padding:6px 14px;border:1px solid #afccbd;font-size:12px}
+#stage .showingSpread .sampleCaption,#stage .showingSpread .previewBottom,#stage .showingSpread #reopenFan{visibility:hidden}
+.jobMode{padding:4px;background:#eff4f0;border-radius:10px;margin-bottom:15px}
+.jobMode button{flex:1;color:#567063;height:32px}
+#setup .jobMode button[aria-pressed=true]{background:#fff;color:#15563b;font-weight:600;box-shadow:0 1px 4px #1737221c}
+#setup #watch,#setup #resetSpec,#setup #trySample,#setup #readBrief,#taskFiles,#compareLayouts,#setup #pickFile{color:#2e7056}
+#setup #pickFile{background:#f3faf5;border-color:#9dc8ad;height:48px}
+#setup #pickFile:hover{background:#e1f5e6;border-color:#4d9b75}
+#setup #pickFile span span,.fileMeta,#briefStart,.specHead span,#pageNote,#bindingNote,.unit span{color:#5f766a}
+#setup :is(.formats,.bindings,.otherBindings,.bleedRow) button:hover:not(:disabled){background:#f1f9f3;border-color:#a3cbb3}
+#setup :is(.formats,.bindings,.otherBindings,.bleedRow) button[aria-pressed=true]{border-color:#44936c;box-shadow:inset 0 0 0 .5px #44936c;color:#155b3f;background:#eaf7ed}
+#setup .bindings [aria-pressed=true]:after,#setup .toggle input:checked+i{background:#247853}
+#setup .step,#setup .unit,#setup .select select,#setup :is(.formats,.bindings,.otherBindings,.bleedRow) button{border-color:#dce5df;color:#243e32}
+#setup #usage{background:#eff7f1;color:#305a46}#setup #usage b{color:#195d40}
+#setup .unit:focus-within,#setup .step:focus-within{border-color:#398158;box-shadow:0 0 0 3px #4f906517}
+#setup input[type=checkbox]{accent-color:#29734d}
+.thickField,.thickField label,.coverHeader,.coverHeader label,#insideLabel,#coverName{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.thickField{margin:12px 0 0}.thickField label{flex:1;white-space:nowrap;font-weight:550}
+.thickField small{font-size:11px;color:#657b70}.thickField .unit{width:106px;margin:0;height:34px}
+.coverHeader label{font-weight:600}#separate,#inside{width:16px;height:16px;margin:0}
+#coverStatus,#resultWidth{font-size:13px;color:#257251;font-weight:600}
+#coverHelp,#coverHint,#spineHelp{margin-top:6px;color:#60776b;font-size:12px;line-height:1.65}
+#coverSpec .pairFields{margin-top:13px;align-items:end}
+#uploadCover,#setup .coverActions button,#spineText{width:100%;border-radius:8px;border:1px solid #c5d9cd;height:39px;color:#17543d;min-width:0}
+#uploadCover:hover,#setup .coverActions button:hover{background:#f1f8f3}
+#spineText{font-size:13px;display:block;margin-top:8px;padding:0 10px;font-weight:400}
+#coverName{margin-top:10px;font-size:12px}#coverName span{white-space:nowrap;min-width:0;text-overflow:ellipsis;overflow:hidden}
+#coverName button{color:#a34140}
+#insideLabel{justify-content:start;font-size:13px;margin-top:12px}
+#spineFields,#metrics{border-top:1px solid var(--hair);margin-top:16px;padding-top:15px}
+.coverActions{gap:10px;margin-top:13px}
+#metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 6px;margin-bottom:13px}
+#metrics span{font-size:12px;color:#64796f}#metrics b{font:600 14px/1.7 Arial;color:#234838;display:block}
+#metrics .wideMetric{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+#setup #saveCover:disabled{color:white;background:#779886}
+body.designing #desk{grid-template-rows:minmax(0,1fr)!important}
+body.designing #desk>:not(#stage),body.designing .preflight,body.designing #tasks{display:none!important}
+body.designing #notice{display:block!important}body.designing #notice[hidden]{display:none!important}
+#setup .specSection{margin-top:13px;padding-top:12px}body:not(.empty) #bodySpec>.specSection:nth-child(2){border:0;margin:0;padding:0}
+#setup .pairFields>label,#setup .bleedRow>label,.thickField label{font-size:13px}
+#setup .formats{margin-bottom:12px}#setup .bleedRow{margin-top:12px}
+#setup .heading{margin-bottom:12px}#setup .bindings button{height:58px;gap:4px}
+#setup .otherBindings{margin-top:7px}
+#setup .options{margin:10px 0}
+#setup .unit,#setup .step,#setup .select,#uploadCover,#spineText{height:35px}
+#setup .select i{top:9px}
+#setup .unit input:disabled{opacity:.4}#setup .coverActions button{font-weight:550}
+#setup :is(.formats,.bindings,.otherBindings,.bleedRow) button[aria-pressed=true]{border-color:#44936c;color:#1c6041}
+#commandDock .commandLine{border-color:#c1d7c9}
+@media(max-height:810px) and (min-width:901px){
+ #setup .specSection{margin-top:9px;padding-top:9px}#setup .heading,.jobMode{margin-bottom:9px}
+ #setup .formats,#setup .thickField,#setup .bleedRow{margin-top:8px}#setup .formats{margin-bottom:9px}
+ #setup .bindings button{height:50px}#setup .bindings svg{height:18px}#setup .bindings{margin-top:6px}
+ #setup #pickFile{height:42px}.jobMode button{height:29px}
+ #setup .otherBindings button{height:30px}#setup .options{margin:8px 0}
+ #coverSpec .pairFields{margin-top:9px}
+}
+@container(max-width:700px){.stageTitle b{visibility:hidden}#designModes{left:17px;transform:none;top:13px}#designModes button{font-size:12px;padding:7px 10px}.stageTitle{top:14px;right:14px}}
+@container(max-height:550px){#spreadCanvas{top:56px;height:calc(100% - 141px)}#spreadFoot{bottom:10px}#spreadFoot strong{font-size:13px}#spreadFoot p{font-size:11px;margin:0}#switchSide{margin:3px auto 0;padding:4px 8px}}
+@media(max-width:900px){body.designing:not(.empty):not(.focus) #desk{height:clamp(340px,47svh,520px);position:sticky;top:0;z-index:6}.stageTitle b{display:none}.stageTitle{justify-content:end}#designModes{top:11px}#coverSpec .pairFields{gap:10px}}
+@media(max-width:380px){#designModes button{padding:6px 7px;font-size:11px}.thickField small{font-size:10px}#setup .thickField label{font-size:12px}.thickField .unit{width:89px}}
+
+
+#setup .coverActions button{flex:1 1 0;width:auto}
+#setup .coverActions #saveCover:hover:not(:disabled){background:#174b38;color:white}
+#setup .coverActions #saveCover{color:white}
+body.designing #stage .stageTitle{pointer-events:none}#stage #reopenFan{pointer-events:auto}
+#setup .jobMode{position:sticky;top:0;z-index:2}
+#setup .specSection{border-top:1px solid var(--hair)}
+body:not(.empty) #setup #bodySpec>.specSection:nth-child(3){padding-top:12px;margin-top:13px;border-top:1px solid var(--hair)}
+#setup #metrics{font-variant-numeric:tabular-nums}
+#setup #metrics span{min-width:0;overflow-wrap:anywhere}
+#stage .showingSpread #reopenFan{visibility:visible}
+#stage #reopenFan{min-height:32px}
+#aiAssist,#sendRequest,#runAll,#pageScope{color:#25563f}
+#sendRequest,#runAll,#sendRequest:hover,#runAll:hover{background:#226048;color:white}
+#aiAssist,#readPage,#jobTabs button[aria-pressed=true]{background:#e9f6ed!important;color:#236044!important;border-color:#b8d8c2}
+#commandDock .commandLine:focus-within{box-shadow:0 0 0 3px #26644018;border-color:#629579}
+#film .chosen canvas{outline-color:#27734e}.toolbar button{color:#345e49}
+#jobTabs button[aria-pressed=true]:before{background:#27734e}
+#setup input[disabled]{cursor:not-allowed}
+@media(max-width:900px){#setup .jobMode{position:static}body.designing .stageTitle{justify-content:flex-end}}
+
+#layoutProof:has(#switchSide:not([hidden])) #spreadCanvas{height:calc(100% - 224px)}
+@container(max-height:550px){#layoutProof:has(#switchSide:not([hidden])) #spreadCanvas{height:calc(100% - 150px)}}
