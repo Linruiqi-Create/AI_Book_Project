@@ -3,6 +3,7 @@ import {makeFile,save} from './pdf.js';
 import {stockSheets} from './order.js';
 import {faceText} from './sheets.js';
 import {openProof,faceCanvas} from './compare.js';
+import {createFeed} from './feed.js';
 import {proofCard,proofPDF,checks} from './calibrate.js';
 
 const $=id=>document.getElementById(id);
@@ -35,7 +36,7 @@ function corrected(p,w=512,h=512,turn=0){
  const q=p.q.map((_,i)=>p.q[(i+4-turn)%4]);
  g.putImageData(rectify(p.pixels,q,g.createImageData(w,h)),0,0);return cv;
 }
-const markup='<div class="spHead"><strong>印张工具</strong><div class="spTabs"><button id="spPhoto">拍照找印张</button><button id="spGauge">打印校准</button></div><button id="spClose" aria-label="关闭印张工具">×</button></div>'+
+const markup='<div class="spHead"><strong>印张工具</strong><div class="spTabs"><button id="spPhoto">拍照找印张</button><button id="spGauge">打印校准</button><button id="spFeed">手动双面与续印</button></div><button id="spClose" aria-label="关闭印张工具">×</button></div>'+
  '<div class="spGrid"><section class="spStage"><div class="spBar"><span id="spCaption"></span><div id="spSwitch" class="spTabs"><button id="spA">正面</button><button id="spB">背面</button></div></div>'+
  '<div id="spMat"><div id="spImage"></div><div id="spEmpty" hidden><svg viewBox="0 0 96 80" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 24V10h16m44 0h16v14M10 56v14h16m44 0h16V56"/><rect x="21" y="19" width="54" height="42" rx="3"/><path d="M48 19v42M27 27h15m-15 6h15m-15 6h11m15 13 7-12 4 6 4-3 4 9z"/><circle cx="60" cy="30" r="3"/></svg><b id="spEmptyTitle"></b><span>拍全四个角，避开阴影和反光</span></div></div>'+
  '<div id="spStageFoot"></div></section>'+
@@ -54,12 +55,14 @@ export function sheetStudio(api){
  let s,serial=0;
  const live=st=>st===s&&dialog.open&&!st.closed;
  const msg=(message='',error=false)=>{const n=$('spFeedback');n.textContent=message;n.classList.toggle('spErr',error)};
+ const regular=dialog.querySelector('.spGrid');
+ const feed=createFeed(dialog,api,busy);
  function dispose(st){
-  if(!st||st.closed)return;st.closed=true;st.photos=[];st.index=null;st.reader?.close().catch(()=>{});st.reader=null;
+  if(!st||st.closed)return;feed.stop();st.closed=true;st.photos=[];st.index=null;st.reader?.close().catch(()=>{});st.reader=null;
  }
  function busy(value){
   s.busy=value;
-  for(const id of ['spSearch','spPrint','spPick','spPhoto','spGauge','spA','spB','spConfirm','spDetect','spFull','spRemove','spAdjust'])$(id).disabled=value;
+  for(const id of ['spSearch','spPrint','spPick','spPhoto','spGauge','spFeed','spA','spB','spConfirm','spDetect','spFull','spRemove','spAdjust'])$(id).disabled=value;
   dialog.classList.toggle('spBusy',value);
   for(const b of $('spPhotos').children)b.disabled=value;
  }
@@ -153,10 +156,14 @@ export function sheetStudio(api){
  }
  function mode(next){
   if(!s||s.busy)return;
+  if(s.mode===next)return;
   serial++;s.mode=next;msg();
+  regular.hidden=next==='feed';
+  $('spFeed').setAttribute('aria-pressed',next==='feed');
+  if(next!=='feed')feed.hide();
   $('spPhoto').setAttribute('aria-pressed',next==='photo');$('spGauge').setAttribute('aria-pressed',next==='gauge');
   $('spCal').hidden=next!=='gauge';$('spFinder').hidden=next==='gauge';
-  if(next==='gauge')calibration();else finder();
+  if(next==='feed')feed.open(s);else if(next==='gauge')calibration();else finder();
   dialog.querySelector('.spRail').scrollTop=0;
  }
  function choose(i){s.target=i;$('spFile').value='';$('spFile').click()}
@@ -257,7 +264,7 @@ export function sheetStudio(api){
   s={state,r,stock:state?stockSheets(state.p):[],back:0,which:0,target:0,photos:[]};
   dialog.showModal();busy(false);mode(next||(state?'photo':'gauge'));
  }
- $('spPhoto').onclick=()=>mode('photo');$('spGauge').onclick=()=>mode('gauge');
+ $('spFeed').onclick=()=>mode('feed');$('spPhoto').onclick=()=>mode('photo');$('spGauge').onclick=()=>mode('gauge');
  $('spClose').onclick=()=>dialog.close();
  dialog.onclose=()=>{if(dialog.open)return;dispose(s);s=null;$('spFile').value='';$('spImage').replaceChildren();$('spCandidates').replaceChildren();$('spPhotos').replaceChildren()};
  for(const [i,id] of ['spA','spB'].entries())$(id).onclick=()=>{if(s.mode==='gauge'){s.back=i;calibration()}else{s.show=i;showMatch()}};

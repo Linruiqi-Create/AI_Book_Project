@@ -1,0 +1,84 @@
+#studio .spHead .spTabs button{flex:auto}
+#feed .spRail{padding:24px 26px}
+#mfForm{border:0;padding:0;margin:0;min-width:0}
+#feed .spOver{font-size:13px;letter-spacing:.6px}
+#feed h2{margin:0 0 15px;font-size:21px}
+#studio #mfModes button{flex:1;padding:8px 4px}
+#mfModes{margin-bottom:18px}
+#mfSetup{border-top:1px solid #deebe2;padding-top:12px}
+#mfResume{display:grid;gap:12px;margin-bottom:15px}
+.mfPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+#mfForm label{display:grid;gap:6px;font-size:13px;color:#456450;font-weight:500}
+#mfForm select,#mfForm input:not([type=checkbox]){height:39px;font-size:13px;font-weight:500;color:#1e4534;min-width:0;width:100%;padding:0 9px;background:#fff;border:1px solid #cadcd0;border-radius:9px;outline-offset:1px}
+#mfForm select{appearance:none;padding-right:24px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23597663' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 9px center}
+#mfForm select:hover,#mfForm input:hover{border-color:#81ac91}
+.mfRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+#studio .mfRow button{padding:6px 10px;font-size:12px;background:#eef6ef}
+#studio .mfRow button:hover{background:#e2efe5}
+#mfStorage{padding:10px;border-radius:10px;background:#f3f8f4;margin-bottom:12px}
+#mfStorage small{font-size:12px;color:#577060}
+#mfForm #mfCheck{display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.55;color:#264934}
+#mfOK{accent-color:#1f6241;flex:none;width:16px;height:16px;margin:2px 0}
+#studio #mfStatus{font-size:12px;color:#317050;margin-top:9px;overflow-wrap:anywhere}
+#mfSummary{margin:16px 0 9px}
+#studio #mfForm .mfError{color:#a34a2a}
+#mfSummary.mfError{background:#fbf3e9}
+#studio #mfAdvice{margin:6px 0 14px;line-height:1.55}
+#mfMat{display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+#mfStack{background:#fff;position:relative;box-shadow:0 1px 2px #18362726,0 4px #fff,0 5px #acc8b6,0 8px #fffe,0 9px #b6ccbe,0 15px 32px #102a2024}
+#mfPaper,#mfPaper canvas{display:block;width:100%;height:100%}
+#mfArrow{position:absolute;color:#236348;font:700 29px/1 Arial}
+#mfStack[data-edge=top] #mfArrow{bottom:calc(100% + 6px);left:50%;transform:translateX(-50%)}
+#mfStack[data-edge=bottom] #mfArrow{top:calc(100% + 9px);left:50%;transform:translateX(-50%) rotate(180deg)}
+#mfStack[data-edge=left] #mfArrow{right:calc(100% + 10px);top:50%;transform:translateY(-50%) rotate(-90deg)}
+#mfStack[data-edge=right] #mfArrow{left:calc(100% + 10px);top:50%;transform:translateY(-50%) rotate(90deg)}
+#mfLoad{position:absolute;padding:14px 18px;border-radius:12px;text-align:center;color:#466a55;background:#ffffffb0;font-size:14px}
+#mfLoad:empty{display:none}
+#mfPaging,#mfSequence{display:flex;align-items:center;justify-content:center;gap:14px}
+#mfPaging{font-size:14px;font-variant-numeric:tabular-nums}
+#studio #mfPaging button{padding:4px 12px;background:#ffffffbd;font:23px/1 Arial}
+#mfGuide{margin:8px 0 16px;color:#41684e;text-align:center;font-size:13px}
+#studio #mfSequence button{background:#ffffffa6;border:1px solid #fff;padding:11px 15px;gap:13px;min-width:0;font-size:13px;white-space:normal;flex:1}
+#studio #mfSequence button[aria-pressed=true]{background:#fff;border-color:#55906c;box-shadow:0 2px 6px #32573212}
+#mfSequence span{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#mfSequence b{flex:none}
+#mfStatus:empty{display:none}
+@media(min-width:741px){
+ #feed[data-resume=yes] .spRail{padding-block:15px}
+ #feed[data-resume=yes] h2{margin-bottom:10px;font-size:19px}
+ #feed[data-resume=yes] #mfModes{margin-bottom:11px}
+ #feed[data-resume=yes] #mfResume{gap:9px;margin-bottom:12px}
+ #feed[data-resume=yes] .mfPair{gap:9px 12px}
+ #feed[data-resume=yes] #mfSummary{margin:10px 0 8px;padding:10px 13px}
+ #feed[data-resume=yes] #mfAdvice{margin:6px 0 10px;font-size:12px}
+ #feed[data-resume=yes] #mfDownload{margin-top:9px;min-height:41px}
+}
+@media(min-width:741px) and (max-height:815px),(max-width:1000px){
+ #feed .spRail{padding:14px 18px}#feed h2{margin-bottom:10px;font-size:19px}#feed .spOver{margin-bottom:4px}
+ #mfModes{margin-bottom:10px}#mfSetup{padding-top:7px}#mfResume{margin-bottom:9px;gap:8px}.mfRow{margin-bottom:6px}.mfPair{gap:8px 10px}
+ #mfForm label{gap:3px}#mfForm input:not([type=checkbox]),#mfForm select{height:35px}
+ #mfSummary{margin:10px 0 6px;padding:9px 12px}#studio #mfAdvice{font-size:12px;margin:6px 0 10px}
+ #studio #mfDownload{margin-top:9px;min-height:39px}
+ #mfSequence{gap:6px}#studio #mfSequence button{padding:7px;flex-wrap:wrap;gap:4px 9px}
+}
+@media(max-width:740px){
+ #studio .spHead strong{display:none}
+ #studio .spHead .spTabs{flex:1}
+ #studio .spHead .spTabs button{padding-inline:3px}
+ #feed .spStage{padding:5px 12px 10px}
+ #feed .spBar{min-height:32px;font-size:13px}
+ #mfPaging{gap:9px;font-size:12px}
+ #studio #mfPaging button{font-size:18px}
+ #mfGuide{margin:4px 0 6px;font-size:11px}
+ #studio #mfSequence button{font-size:11px;gap:2px 7px;padding:4px}
+ #feed .spOver{font-size:12px;display:block}
+ #feed h2{font-size:17px;margin-bottom:8px}
+ #mfStack #mfArrow{font-size:18px}
+ #studio #mfModes button{padding:6px 3px}
+}
+@media(max-width:355px){
+ #studio .spHead .spTabs button{font-size:11px}#studio .spHead{padding-inline:5px}
+ #mfForm select,#mfForm input:not([type=checkbox]){padding:0 4px;font-size:12px}#mfForm select{padding-right:17px;background-position:right 4px center}
+}
+@media(min-width:901px) and (max-width:1270px){#setup #openStudio svg{display:none}}
+

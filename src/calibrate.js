@@ -3,7 +3,7 @@ const pt=72/25.4;
 export function gauge(s){
  return s.w>=132?100:50;
 }
-export function proofCard(spec,back=false,longEdge=2600){
+export function proofCard(spec,back=false,longEdge=2600,number=0){
  const {w,h}=spec,dist=gauge(spec),cv=document.createElement('canvas');
  const ratio=longEdge/Math.max(w,h);
  cv.width=Math.round(ratio*w);cv.height=Math.round(ratio*h);
@@ -25,10 +25,10 @@ export function proofCard(spec,back=false,longEdge=2600){
  const cx=w/2,cy=h/2;
  line(cx,19,cx,10,.6);line(cx-2.7,13.5,cx,10,.6);line(cx+2.7,13.5,cx,10,.6);
  label('纸张上边',cx,23,3,true);
- label(back?'02   背面':'01   正面',cx,cy-15,Math.min(10,w/13,h/16),true);
- label('纸境   /   印刷校准样张',cx,cy-3,3.25,true);
- label(w+' × '+h+' mm   ·   '+(spec.duplex?spec.binding==='book'?'双面短边翻转':'双面长边翻转':'单面打印'),cx,cy+4,3.05);
- label(spec.duplex?'沿左右方向翻面，两个箭头均应向上':'按实际大小打印，关闭缩放',cx,cy+11,2.9);
+ label(number?'0'+number+(back?'   背面':'   正面'):back?'02   背面':'01   正面',cx,cy-15,Math.min(10,w/13,h/16),true);
+ label(number?'纸境   /   手动双面试印':'纸境   /   印刷校准样张',cx,cy-3,3.25,true);
+ label(w+' × '+h+' mm   ·   '+(number?'单面打印 1 份':spec.duplex?spec.binding==='book'?'双面短边翻转':'双面长边翻转':'单面打印'),cx,cy+4,3.05);
+ label(number?'左右翻面，核对编号和箭头方向':spec.duplex?'沿左右方向翻面，两个箭头均应向上':'按实际大小打印，关闭缩放',cx,cy+11,2.9);
  const y=cy+23,x=cx-dist/2;
  line(x,y,x+dist,y,.3);
  for(let i=0;i<=dist;i++){

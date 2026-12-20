@@ -175,7 +175,7 @@ export function summary(r){
 }
 export function report(r,title,binding){
  const {config:c,job:j}=r;
- return ['纸境 1.5  ·  印前检查报告',title,binding+' · '+j.size+' · 内页出血 '+j.bleed+' mm',
+ return ['纸境 1.6  ·  印前检查报告',title,binding+' · '+j.size+' · 内页出血 '+j.bleed+' mm',
   '安全边距 '+c.safe+' mm · 胶装内侧 '+c.gutter+' mm · 图片 '+c.ppi+' PPI · '+(c.rgb?'提示 RGB':'接受 RGB'),
   summary(r),'','检查清单',...r.issues.map(i=>'['+(i.severity===2?'风险':'复核')+'] '+i.page.label+' · '+groups[i.key]+' · '+i.title+'。'+i.advice+'（'+i.page.source+'）'),
   '','逐页记录',...r.pages.flatMap(p=>[p.label+' · '+p.source,...Object.keys(groups).filter(k=>p.notes[k]).map(k=>'  '+groups[k]+'  '+p.notes[k])]),
