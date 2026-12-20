@@ -173,7 +173,7 @@ export function reprintDesk(api){
    $('reStatus').textContent='已生成单份 PDF，打印时保留全部页面。';
   }catch(e){if(live(s))error(e.message.slice(0,100))}finally{if(live(s)){s.busy=false;updateButtons(s)}}
  }
- function open(){
+ function open(target=null){
   const s=api.read();if(!s||!s.p.valid){api.invalid();return}
   const {p,job,source}=s;
   s.r=recipe(p,job.size,job.margin,structure(job).separate);
@@ -183,7 +183,12 @@ export function reprintDesk(api){
   $('reCount').textContent='全稿 '+s.stock.length+' 张';$('reBack').hidden=!s.r.duplex;
   $('reBinding').textContent=s.label+' · '+job.size+'　'+job.paper+' '+job.weight+' g/m²';
   $('reStock').textContent=instructions(s.r);$('reInfo').textContent='';$('reFile').value='';
-  dlg.showModal();mode('slot');dlg.querySelector('.rePanel').scrollTop=0;
+  dlg.showModal();
+  if(target&&s.stock[target.index]?.[target.side]){
+   s.selected=s.stock[target.index][target.side][0].slot;
+   s.at=target.index;mode('sheet');
+  }else mode('slot');
+  dlg.querySelector('.rePanel').scrollTop=0;
  }
  $('reClose').onclick=()=>dlg.close();
  dlg.onclose=()=>{if(dlg.open)return;reset(task);task=null;clearPreview();$('reRows').replaceChildren()};

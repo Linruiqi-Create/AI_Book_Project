@@ -1,5 +1,5 @@
 import {differentTiles,pageDimensions,referenceGuard} from './sheets.js';
-export const subjectTag='Paperverse 1.4 / ';
+export const subjectTag='Paperverse 1.5 / ';
 export async function openProof(data){
  const engine=await import('../vendor/pdf.min.js');
  engine.GlobalWorkerOptions.workerSrc=window.paperWorker||new URL('../vendor/pdf.worker.min.js',document.baseURI).href;
@@ -7,7 +7,7 @@ export async function openProof(data){
  try{
   const doc=await task.promise;
   const subject=(await doc.getMetadata()).info.Subject||'';
-  const spec=subject.startsWith(subjectTag)?JSON.parse(subject.slice(subjectTag.length)):null;
+  const spec=[subjectTag,'Paperverse 1.4 / '].some(tag=>subject.startsWith(tag))?JSON.parse(subject.slice(subjectTag.length)):null;
   return {doc,spec,close:()=>task.destroy()};
  }catch(e){
   await task.destroy();
