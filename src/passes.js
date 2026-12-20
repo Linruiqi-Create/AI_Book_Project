@@ -99,7 +99,7 @@ async function sample(r){
 }
 export function passTicket(plan,r,prefs,state,stock){
  const auto=plan.kind==='whole',trial=plan.kind==='trial';
- const lines=['纸境 1.6  ·  '+(trial?'两张试印':plan.kind==='split'?'手动双面':'卡纸续印'),
+ const lines=['纸境 2.0  ·  '+(trial?'两张试印':plan.kind==='split'?'手动双面':'卡纸续印'),
   trial?'编号试纸，不含正式文稿。':state.job.name+' · '+state.label+' · 每份 '+stock.length+' 张 · 订单 '+state.job.q+' 份',
   r.w+' × '+r.h+' mm · '+r.paper+' · '+r.weight+' g/m²'+(r.separate&&!trial?' · 仅内页，封面请另印':''),
   runLabel(plan),'',auto?instructions(r)+'，多份时逐份打印。':(plan.files.length===1?'本次仅印背面。':'先正面，再背面。')+'选单面、实际大小、1 份，按 PDF 顺序打印。不要开启自动双面。',

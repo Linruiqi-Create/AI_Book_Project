@@ -1,0 +1,106 @@
+header #openCenter{padding:8px 14px;background:#d5f2df;color:#123f2b;font-weight:600;font-size:14px}
+header #openCenter:hover{background:#bde6cb;color:#123f2b}
+header #openCenter svg{height:17px;width:17px}
+#printCenter{width:min(1130px,96vw);height:min(784px,94dvh);max-height:96dvh;padding:0;border:0;overflow:hidden;color:#173c2d;background:#fff;border-radius:20px}
+#printCenter[open]{display:flex;flex-direction:column}
+#printCenter::backdrop{background:#172f245e;backdrop-filter:blur(5px)}
+.pcHead,.pcHead strong,.pcLine,.pcSwitch,.pcTools,.pcNav,#pcIntro{display:flex;align-items:center;gap:10px}
+.pcHead{border-bottom:1px solid #e0ebe3;padding:16px 24px;gap:18px}
+.pcHead strong{font-size:20px;white-space:nowrap}
+.pcHead strong svg{height:23px;width:23px}
+#pcName{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px;color:#658071}
+#pcEdition{margin-left:auto;padding:4px 10px;background:#eef6ef;color:#36764f;border-radius:15px;white-space:nowrap;font-size:12px}
+#printCenter button{padding:8px 11px;border-radius:9px;font-size:13px;color:#195a3d;font-weight:500;line-height:1.45}
+#printCenter button:hover:not(:disabled){background:#e8f4ec}
+#printCenter #pcClose{font:25px/1 Arial;padding:4px 8px}
+.pcGrid{display:grid;grid-template-columns:minmax(0,1.47fr) minmax(395px,1fr);min-height:0;flex:1}
+.pcStage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:24px;min-width:0;min-height:0;padding:25px 32px;background:radial-gradient(#4b795722 .75px,transparent .85px) 0 0/20px 20px,radial-gradient(ellipse at 48% 40%,#f4fbf2,#dceddf)}
+.pcLine,#pcIntro{justify-content:space-between}
+.pcStage .pcLine{font-size:15px;min-height:40px}
+.pcSwitch{background:#edf4ef;border-radius:11px;padding:4px;gap:3px}
+#pcFaces{background:#ffffffce}
+#printCenter .pcSwitch button{flex:1;padding:8px 16px}
+#printCenter .pcSwitch button[aria-pressed=true]{color:white;background:#216042;box-shadow:0 2px 4px #103f2c11}
+#pcPreview,#pcSheet{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%}
+#pcSheet canvas{object-fit:contain;max-width:100%;max-height:100%;box-shadow:0 2px 4px #23493720,0 15px 35px #12382620;background:white}
+#pcLoad{font-size:14px;color:#426853}
+#pcLoad:empty{display:none}
+#pcFooter{text-align:center}
+#pcPage{color:#3b654d;font-size:14px;margin-bottom:10px}
+.pcNav{justify-content:center;font-variant-numeric:tabular-nums;gap:17px}
+#printCenter .pcNav button{background:#ffffffce;font:25px/1 Arial;padding:4px 13px}
+.pcRail{padding:23px 25px 16px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b4cebf transparent;min-width:0}
+#pcControls{border:none;min-width:0;padding:0;margin:0}
+.pcRail h2{font-size:17px;margin:0;line-height:1.5}
+#printCenter #pcPreflight,#printCenter #pcReload,#printCenter #pcQueueButton,#printCenter #pcRefresh{font-size:12px;padding:6px;color:#266a49;gap:4px}
+.pcRail svg{width:15px;height:15px}
+#pcMode{margin-top:13px}
+#printCenter #pcMode button{padding:8px 4px}
+#pcSummary,#pcIntro{font-size:13px;line-height:1.6;color:#406451;padding:13px 15px;border-radius:11px;background:#f0f7f1;margin:13px 0}
+#pcSummary strong{font-size:18px;color:#16442e}
+#pcSummary .pcLine{margin-bottom:6px;flex-wrap:wrap;gap:4px}
+#pcSummary .pcLine span{font-variant-numeric:tabular-nums}
+#pcIntro{padding:4px 0;background:none}
+#printCenter #pcImport{background:#e2f2e7}
+.pcTitle{border-top:1px solid #dfebe1;padding-top:16px;margin:18px 0 10px}
+#pcPrinter{font-size:14px;font-weight:500;width:100%;height:43px;padding:0 30px 0 11px;border-radius:9px;border:1px solid #bfdbca;appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23597663' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 12px center}
+#pcDeviceNote,#pcOverview,#pcFallback,#pcTip,#pcStatus{margin:10px 0;color:#4f6c59;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+#pcDeviceNote:empty,#pcStatus:empty{display:none}
+#pcOverview{margin:5px 0 10px;color:#2a6446}
+#pcQueue{padding:6px 12px 10px;margin-top:8px;background:#f5f8f6;border-radius:9px;font-size:12px}
+#pcQueue small{display:block;color:#62816f;margin-top:6px;font-size:11px}
+#pcList{max-height:86px;overflow:auto;font-variant-numeric:tabular-nums}
+#pcFallback{color:#815626;background:#fff6e8;border-radius:9px;padding:9px 13px}
+#printCenter .pcWarn{color:#9b4b27}
+.pcTools{margin:16px 0 14px;gap:6px}
+#printCenter .pcTools button{flex:1;background:#f0f6f1;padding:8px 5px;font-size:12px}
+#printCenter .pcTools button:hover{background:#d9ecdf}
+#pcTip{border-top:1px solid #e0ebe3;padding-top:14px}
+#pcAccept{display:flex;align-items:flex-start;cursor:pointer;gap:7px;font-size:13px;line-height:1.55;margin-top:12px}
+#pcOK{margin:2px 0 0;accent-color:#246442;width:16px;height:16px;flex:none}
+#printCenter #pcGo{background:#1d5c40;color:white;font-size:15px;min-height:46px;width:100%;margin-top:14px;font-weight:600}
+#printCenter #pcGo:hover:not(:disabled){background:#124730}
+#pcActions{margin-top:7px}
+#printCenter #pcDownload{border:1px solid #ccdfd1;flex:1;min-height:39px}
+#printCenter #pcExit{margin:6px auto 0;font-size:12px;color:#65796c}
+@media(max-height:815px),(max-width:1010px){
+ .pcRail{padding:15px 18px}.pcTitle{margin:10px 0 8px;padding-top:9px}
+ .pcStage{padding:18px;gap:16px}.pcTools{margin:10px 0}#pcSummary,#pcIntro{margin:9px 0;padding:8px 10px}
+ #pcDeviceNote,#pcFallback,#pcTip,#pcStatus{margin:8px 0;font-size:12px}#pcTip{padding-top:10px}
+ #printCenter #pcGo{min-height:40px;margin-top:9px}#pcMode{margin-top:8px}
+}
+@media(max-width:1040px){header #openCenter{padding:7px 9px;font-size:13px;gap:4px}body:not(.empty) header #openCenter svg{display:none}}
+@media(max-width:760px){
+ #printCenter{height:96dvh;border-radius:14px}
+ .pcHead{padding:9px 13px;gap:8px}.pcHead strong{font-size:16px;gap:5px}.pcHead strong svg{width:17px;height:17px}
+ #pcName{display:none}
+ .pcGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(210px,39dvh) minmax(0,1fr)}
+ .pcStage{padding:6px 14px 9px;gap:8px}
+ .pcStage .pcLine{min-height:31px;font-size:13px}
+ #printCenter .pcSwitch button{font-size:12px;padding:5px 10px}
+ #pcPage{font-size:12px;margin-bottom:4px}.pcNav{font-size:12px}#printCenter .pcNav button{font-size:19px}
+ .pcRail{padding:13px 16px}.pcRail h2{font-size:15px}
+ #pcSummary strong{font-size:16px}#pcPrinter{height:38px}
+ #printCenter #pcPreflight{font-size:11px}
+ body:not(.empty) header #openCenter{padding:7px}
+ body:not(.empty) header #openCenter svg{display:block}
+ body:not(.empty) header #openCenter span{display:none}
+}
+@media(max-width:480px){.empty header #openCenter svg{display:none}.empty header #openCenter{padding:6px;font-size:12px}.empty header #openWork svg{display:none}}
+@media(max-width:385px){#printCenter .pcTools button{font-size:11px;padding-inline:3px}#printCenter #pcMode button{padding-inline:2px;font-size:11px}#pcSummary .pcLine span{font-size:12px}#printCenter #pcPreflight{padding-inline:2px}.empty header #help{display:none}}
+@media(max-height:540px){#printCenter{overflow:auto}.pcGrid{min-height:450px}}
+@media(max-width:760px) and (max-height:540px){.pcGrid{min-height:580px}}
+
+
+#pcSpecs{margin-top:6px;font-size:12px}
+#pcSpecs summary{cursor:pointer;color:#276849}
+#pcSizes{max-height:112px;margin:7px 0;padding:6px 14px 6px 24px;background:#f2f7f3;overflow:auto;border-radius:8px;font-variant-numeric:tabular-nums}
+#pcSides{margin-top:5px}
+#printCenter #pcAgain{margin:12px auto 0;border:1px solid #c7dbcc;width:100%}
+#printCenter #pcSystem{background:#236043;color:#fff}
+#printCenter #pcSystem:hover{background:#16432c}
+@media(min-width:761px){
+ .pcRail:has(#pcOverview:not([hidden])){padding-top:17px}
+ .pcRail:has(#pcOverview:not([hidden])) :is(#pcSummary,.pcTools,#pcTip,.pcTitle){margin-block:10px}
+ .pcRail:has(#pcOverview:not([hidden])) :is(#pcTip,.pcTitle){padding-top:9px}
+}

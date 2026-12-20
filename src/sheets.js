@@ -52,7 +52,7 @@ export function referenceGuard(a,b){
 }
 export function jobSheet(j,p,label,name,status){
  const r=recipe(p,j.size,j.margin,structure(j).separate),s=stockSheets(p);
- const lines=['纸境 1.6  ·  印刷工单',name,label+' · 成品 '+j.size+' · '+j.q+' 份',stockText(p),instructions(r),
+ const lines=['纸境 2.0  ·  印刷工单',name,label+' · 成品 '+j.size+' · '+j.q+' 份',stockText(p),instructions(r),
   '原稿 '+p.n+' 页 · 排版 '+p.total+' 页 · 每份 '+s.length+' 张 · 共 '+s.length*j.q+' 张'+(r.separate?'内页，另印 '+j.q+' 张封面':''),
   '印刷 PDF 只含单份。打印份数设为 '+j.q+'，逐份打印，先打样。'+(r.duplex?'保留空白面，关闭跳过空白页。':''),
   r.binding==='book'?'已拼版，请勿再次开启小册子排版。':r.binding==='sewn'?'按阅读顺序交付，分帖拼版请交由印厂确认。':r.margin?'左侧留边 '+r.margin+' mm。':'',

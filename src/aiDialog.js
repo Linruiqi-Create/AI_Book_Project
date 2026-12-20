@@ -2,7 +2,7 @@ import {instructions,parseReply,validateRequest} from './aiProtocol.js';
 import {describe,materialize} from './aiPlan.js';
 const $=id=>document.getElementById(id);
 const api='/api/plan',headers={'X-Paperverse':'plan'};
-const local=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname);
+const local=!document.querySelector('meta[name="pv-bridge"]')&&location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname);
 const ticket=()=>crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0');
 
 export function aiDialog({read,ready,dialog,close,flash},preview,submit){
