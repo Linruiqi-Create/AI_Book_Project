@@ -4,3 +4,6 @@
 *.cmd text eol=crlf
 /docs/样张检查报告.txt -text whitespace=cr-at-eol
 /下载/SHA256.txt text eol=lf
+
+/Paperverse.exe -text
+/windows/*.ico -text

@@ -1,6 +1,18 @@
 import {flightUI} from './flightUI.js';
 import {limits} from './preflight.js';
-let flight,flightConfig=limits();
+import {reprintDesk,packageJob} from './reprint.js';
+let flight,reprints,flightConfig=limits();
+function currentPrint(){
+ if(!src)return null;
+ const b=board();
+ return {source:src,job:b.jobs[b.focus],p,selected,label:bindName()};
+}
+function coverBeforeProof(){
+ if(!src)return;
+ dialog('先确认封底','<p>骑马钉需要补 '+p.extra+' 页。当前第 '+p.n+' 页还没有放在封底。</p><button class="dark" id="reFix">将末页移到封底并打样</button><button class="sub" id="reReview">返回核对页序</button>');
+ on('reFix',()=>{close();applyCover(true);reprints.open()});
+ on('reReview',()=>{close();$('fix').focus()});
+}
 import {structure,structureTicket,coverSettings,dimensions,units,boundType} from './structure.js';
 import {readJacket,usesSpread,frontImage,spreadImage,drawFlat,proofLabel,jacketIssue,jacketPDF} from './jacket.js';
 let cover=coverSettings(),jacket=null,editingJacket=false,flatView=false,insideView=false;
@@ -123,6 +135,20 @@ function displayJacket(){
  return {j,a,flat};
 }
 function exportOptions(){
+ const pack=action('下载印刷交付包 · ZIP','download',async()=>{
+  const note=$('packageStatus'),state=currentPrint(),result=flight.refresh();
+  const status=t=>{note.textContent=t};
+  pack.disabled=true;
+  try{
+   const n=await packageJob(state,result,status);
+   status('已打包 '+n+' 个文件。印刷版只排 1 份，打印时请按工单设置份数。');
+  }catch(e){status('交付包未生成，'+e.message.slice(0,100))}
+  finally{pack.disabled=false}
+ },'packageJob');
+ const info=document.createElement('p');info.id='packageStatus';info.setAttribute('role','status');
+ info.textContent='当前任务 · 单份印刷 PDF、'+(standalone()?'独立封面 PDF、':'')+'工单和印前检查报告。';
+ const proof=action('打样与补印','sheet',()=>{close();reprints.open()},'exportReprint');
+ proof.className='sub';$('printFile').before(pack,info,proof);
  const btn=action('印前检查 · '+$('openFlight').title,'scan',()=>{close();flight.open()},'exportFlight');
  btn.className='sub';$('printFile').before(btn);
  const j=specJob(),a=structure(j);if(!a.separate)return;
@@ -178,7 +204,7 @@ let baseline=null;
 let insertAt=0,proofs=[],conflicts=[],savedBook=false;
 const binding=()=>$('binding').value,margin=()=>Number($('margin').value);
 const bindName=()=>$('binding').selectedOptions[0].textContent;
-const buildPlan=(n,fixed=false,protect=$('protect').checked)=>({...paperPlan(n,!standalone()&&fixed,!standalone()&&protect,binding()),...readStock(),innerThickness:cover.inner});
+const buildPlan=(n,fixed=false,protect=$('protect').checked)=>({...paperPlan(n,!standalone()&&fixed,!standalone()&&protect,binding()),...readStock(),separate:standalone(),innerThickness:cover.inner});
 const $=id=>document.getElementById(id),on=(id,fn)=>$(id).onclick=fn;
 let src,p,book,mode='bound',selected=1,leaf=0,reverse=0,zoom=1,loading=false,timer;
 const blank=painted('blank',0,440),zero=n=>String(n).padStart(2,'0');
@@ -652,6 +678,8 @@ async function accept(list,pos=null){
 }
 function bind(){
  setupSpec();
+ reprints=reprintDesk({read:currentPrint,invalid:coverBeforeProof});
+ on('openReprint',()=>{if(!loading&&src){endDemo();reprints.open()}});
  desk=assistant({read:board,apply:useBoard,has:()=>!!src,ready:()=>!!src&&!loading,dialog,close,flash,progress,undo:historyStep,inspect:()=>inspect(selected),edit:body=>body?startBody():startCorrection(),output,
   open:data=>{const j=data.jobs[data.focus];$('binding').value=j.binding;load(compose(j.items,j),j.protect);useBoard(data)}
  });
@@ -692,7 +720,7 @@ function bind(){
  $('protect').onchange=()=>{if(p&&!p.binding)applyCover(p.fixed&&$('protect').checked)};
  on('help',()=>dialog('纸境 · 打印助手','<p>输入「A4 双面三份，封面背面留白，评分表单独印一张」。回车使用本地规则。复杂要求点「AI 整理」，可复制给豆包再粘回排法，或在本机配置后按次发送给方舟。发送要求与材料简称前请删去隐私信息。暂不识别通知截图。选中页后可输入「这页单独印两份」「这页旋转 90 度」等。右侧打印整单已包含份数，系统选择 1 份；顶部导出只生成当前任务一份。保存工程会包含原始材料，请妥善保管。</p><p>一次选择多份 PDF、DOCX、图片或 TXT，按选择器返回顺序合并。打印页数可自由填写，减少时保留后续页面，增加时恢复或补白。单次不超过 48 MB。DOCX 正文重新排版，复杂样式请先转 PDF。</p><p>印完后点击「标记已印版本」，改稿后可在「追页打样」合并补印。按 T 找到本页所在的纸张。双击页面高清查看，可并排对照相邻页。骑马钉的透纸功能将背面镜像叠在纸上，滑动调整显影强度。拆页视图滚轮放大后自动进入平移，点排序恢复拖页。空格拖动也可平移，R 复位。插页可以指定位置。拖入新文件会插在选中页后，顶部换整稿会替换所有任务。材料 · 替换可保留其他文件。自动补白由装订方式决定。</p><p>正文编辑会重新换行，可另存为 Word。复杂 PDF 请用局部修字保留版式。Ctrl+F 查找文稿中的可读取文字，选择结果直接修字。图片和扫描件请用修字框选区域。修字页按图像输出。Ctrl+Z 撤销、Ctrl+Y 重做，Delete 删页。关闭或刷新清空当前工作。</p><p>骑马钉按四的倍数补白。双面散页用长边翻转，骑马钉用短边翻转。打孔与单面散页按原顺序印刷。打孔仅为位置预览，不会打印孔洞。请先试印一份。</p>'));
  on('close',close);$('dialog').onclick=e=>{if(e.target===$('dialog'))close()};
- document.onkeydown=e=>{if($('flight').open)return;if(e.key==='Escape'){if(editingJacket)panelToggle(false);else if(src)endDemo()}if(!src||editingJacket||loading||document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return;
+ document.onkeydown=e=>{if($('flight').open||$('reprint').open)return;if(e.key==='Escape'){if(editingJacket)panelToggle(false);else if(src)endDemo()}if(!src||editingJacket||loading||document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return;
    if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==='f'){e.preventDefault();findText();return}if(k==='z'||k==='y'){e.preventDefault();historyStep(k==='y'||e.shiftKey)}return}
    if(e.key==='Enter'&&!e.target.closest('button'))inspect(selected);if(e.key.toLowerCase()==='t')trackSheet();if(e.key==='Delete')$('removePage').click();
    if(e.key==='ArrowLeft')jump(-1);if(e.key==='ArrowRight')jump(1);if(e.key.toLowerCase()==='r')book?.reset();if(e.key.toLowerCase()==='f')$('wide').click();if(e.key==='Escape'){document.body.classList.remove('focus')}

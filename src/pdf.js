@@ -1,6 +1,8 @@
 import {scanPage} from './scan.js';
 import {area,records,paintPage} from './materials.js';
 import {stockSheets,sizes} from './order.js';
+import {recipe} from './sheets.js';
+import {subjectTag} from './compare.js';
 const pt=72/25.4;
 const pdf=()=>globalThis.PDFLib;
 const fail=message=>{throw new Error(message)};
@@ -106,6 +108,7 @@ export async function makeFile(source,p,size,mode,margin=0,onlySheet=null){
   if(mode==='source')return input.save();
   const {PDFDocument,PDFName,degrees}=pdf(),out=await PDFDocument.create();
   out.setTitle('Paperverse / '+(mode==='print'?(p.binding==='glue'?'Perfect bound':p.binding==='sewn'?'Section sewn':p.binding==='duplex'?'Duplex':p.binding?'Single sheets':'Saddle stitch'):'Reading copy'));
+  if(mode==='print')out.setSubject(subjectTag+JSON.stringify({...recipe(p,size,margin,p.separate),subset:onlySheet!==null}));
   if(mode==='read'){
     const pages=await out.copyPages(input,input.getPageIndices());
     const ref=pages.at(-1),{width,height}=ref.getCropBox();
