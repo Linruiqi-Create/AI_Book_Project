@@ -31,3 +31,31 @@ test('末页作封底时按原稿定位；越界、非整张和重复续印均�
  assert.throws(()=>calculate('plan_print',{pages:16.5,copies:2}));
  assert.equal(calculate('resume_print',{pages:16,copies:2,copy:2,last:4}).left,0);
 });
+
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+test('本地 HTTP 连接器隔离会话，拒绝跨站请求，仅记录有效工具输入',{timeout:12000},async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'paperverse-mcp-')),log=join(dir,'test.jsonl');
+ const child=spawn(process.execPath,[fileURLToPath(new URL('../mcp/http.mjs',import.meta.url)),'--record',log],{windowsHide:true,env:{...process.env,PAPERVERSE_MCP_PORT:'0'}});
+ t.after(async()=>{if(child.exitCode===null){child.kill();await once(child,'exit')}await rm(dir,{recursive:true,force:true})});
+ const url=(await once(child.stdout,'data'))[0].toString().trim().split(' ').at(-1);
+ let sid={},id=0;
+ const post=(method,params,headers={})=>fetch(url,{method:'POST',headers:{'content-type':'application/json',...sid,...headers},body:JSON.stringify({jsonrpc:'2.0',id:method.startsWith('notifications/')?undefined:++id,method,params})});
+ assert.equal((await post('initialize',{}, {origin:'https://example.org'})).status,403);
+ const hello=await post('initialize',{protocolVersion:'2025-06-18',clientInfo:{name:'local-test'}});
+ assert.ok(hello.headers.get('mcp-session-id'));sid={'mcp-session-id':hello.headers.get('mcp-session-id')};
+ assert.equal((await post('notifications/initialized')).status,202);
+ assert.equal((await (await post('tools/list')).json()).result.tools.length,3);
+ const args={pages:16,sourcePage:7};
+ const call=async a=>(await (await post('tools/call',{name:'locate_sheet',arguments:a})).json()).result;
+ assert.equal((await call({...args,privateText:'omit-me'})).isError,true);
+ assert.equal((await call(args)).structuredContent.sheet,4);
+ assert.equal((await fetch(url,{method:'DELETE',headers:sid})).status,204);
+ assert.equal((await post('tools/list')).status,404);
+ const trace=await readFile(log,'utf8');assert.ok(!trace.includes('omit-me'));
+ const entries=trace.trim().split('\n').map(v=>JSON.parse(v));assert.deepEqual(entries.map(v=>v.event),['initialize','tools/list','tools/call']);assert.deepEqual(entries[2].args,args);
+});
