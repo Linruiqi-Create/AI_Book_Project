@@ -2,13 +2,25 @@
 
 **v2.0.0 最终版**　｜　曲阜师范大学 AI 创未来 Vibe Coding 大赛 · 赛道二「身边实体 AI 助手」
 
-[下载 2.0 体验包 · 17.4 MB](https://github.com/Linruiqi-Create/AI_Book_Project/raw/refs/tags/v2.0.0/%E4%B8%8B%E8%BD%BD/Paperverse-2.0.0.zip)　·　[完整源码与资料](https://github.com/Linruiqi-Create/AI_Book_Project/archive/refs/tags/v2.0.0.zip)　·　[一页产品文档](docs/参赛产品文档.pdf)　·　[版本记录](docs/版本记录.md)
+**[直接打开纸境工作台](https://linruiqi-create.github.io/AI_Book_Project/)**　·　电脑浏览器可用，无需登录、下载或填写密钥。
+
+[下载 2.0 体验包 · 17.4 MB](https://github.com/Linruiqi-Create/AI_Book_Project/raw/refs/tags/v2.0.0/%E4%B8%8B%E8%BD%BD/Paperverse-2.0.0.zip)　·　[2.0 原始归档](https://github.com/Linruiqi-Create/AI_Book_Project/archive/refs/tags/v2.0.0.zip)　·　[一页产品文档](docs/参赛产品文档.pdf)　·　[版本记录](docs/版本记录.md)
 
 一本 16 页的课程作品，印坏的那张纸上分别是第 10、7、8、9 页。**该重印哪一张？** 纸境能把装订后的页码还原成纸张的正反面。对照照片确认后，只补那一张。
 
 ![纸境 2.0 工作台：导入 16 页棕榈志，设置 A5 骑马钉和 3 份](docs/工作台.png)
 
-## 选择入口
+## 不带原稿也能试：第 7 页沾墨，该补哪张？
+
+1. 用电脑端 Edge 或 Chrome 打开工作台，点「试用示例」，在《花事》下选「16 页」。
+2. 设置 A5、骑马钉、无出血、整稿、3 份。打开「打印中心」，试印 1 份用 4 张，余下 2 份用 8 张。点「下载打印 PDF」可核对首份 8 面。
+3. 模拟第 7 页沾墨。进入「打印中心 → 打样与补印 → 按成册页码」，输入 7。核对第 4 张正面 10｜7、背面 8｜9，下载所选印张 PDF，应只有 2 面。全程无需实际出纸。
+
+![《花事》按成册页码输入 7，第 4 张的正反面可同时核对](docs/花事-第7页补印.png)
+
+[查看试印和补印实测](docs/最终版.md#在线体验与补印复验) · [本地 MCP 服务与限制](mcp/README.md) · [多轮修改记录](docs/迭代记录.md)
+
+## 选择本地入口
 
 解压下载包，打开下列任一入口。两个版本都能离线排版、检查、核样和导出 PDF，无需模型密钥。
 
@@ -47,6 +59,7 @@
 
 ## 项目资料
 
+- **当前主分支**：[源码和参赛补充材料](https://github.com/Linruiqi-Create/AI_Book_Project/archive/refs/heads/main.zip) · [独立工具的进程测试](tests/mcp.test.mjs) · [匿名试用表（下载后在本机打开）](docs/试用记录.html)
 - **参赛与验证**：[作品说明](docs/作品说明.md) · [本次验收](docs/最终版.md) · [来件中的 2.0 验证记录](docs/2.0-验证.md) · [实物打样路线](docs/实物打样路线.md)
 - **逐版操作**：[1.4 打样与补印](docs/1.4-操作说明.md) · [1.5 拍照与校准](docs/1.5-操作说明.md) · [1.6 双面与续印](docs/1.6-操作说明.md) · [2.0 打印中心](docs/2.0-操作说明.md)
 - **源码与测试**：[三维纸页](src/book.js) · [AI 方案校验](src/aiProtocol.js) · [印前检查](src/preflight.js) · [照片匹配](src/recognition.js) · [打印计划](src/press.js) · [Windows 组件](windows/) · [测试](tests/)

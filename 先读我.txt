@@ -1,5 +1,8 @@
 ﻿纸境 Paperverse 2.0.0 · 打印中心
 
+在线体验：https://linruiqi-create.github.io/AI_Book_Project/
+无需原稿时，点「试用示例」，选《花事》16 页，设 A5、骑马钉、无出血、3 份。在「打印中心 → 打样与补印」按成册页码输入 7，核对第 4 张。
+
 先将整个 ZIP 解压。双击「体验版/纸境.html」，桌面 Edge 或 Chrome 即可使用，无需安装或填写密钥。若要直接读取已安装的打印机与队列，可在 64 位 Windows 电脑上使用同目录的 Paperverse.exe。它会启动本机服务并打开浏览器；退出服务请使用通知区域图标。Windows 程序未签名，HTML 版可独立使用。
 
 第一步　试印一本
@@ -12,4 +15,4 @@
 用「体验版/使用说明.txt」了解操作。「体验版/两张试印」附有手动双面试印包；「体验版/校园试印」含三份材料和一条打印通知。「tests/印前样张.pdf」用于检查出血、字体和清晰度。
 
 产品文档：docs/参赛产品文档.pdf
-完整项目、开发测试及可选豆包服务：https://github.com/Linruiqi-Create/AI_Book_Project/tree/v2.0.0
+完整项目、开发测试、本地 MCP 工具及可选豆包服务：https://github.com/Linruiqi-Create/AI_Book_Project

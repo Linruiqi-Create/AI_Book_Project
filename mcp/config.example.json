@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "paperverse-print-planner": {
+      "command": "node",
+      "args": [
+        "C:/Paperverse/mcp/server.mjs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>纸境 · 匿名试用记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f0;color:#213b32;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:740px;margin:auto;padding:28px clamp(18px,5vw,52px) 54px;background:#fff;border-top:6px solid #18533b}header{display:flex;justify-content:space-between;color:#246445;font-size:14px;align-items:center}i{font:italic 21px Georgia}h1{font-size:28px;line-height:1.35;margin:18px 0 8px}p{margin:5px 0 12px}.brief{padding:14px 18px;background:#eef5eb;margin:18px 0;border-left:3px solid #598361}a{color:#175334;font-weight:600;text-underline-offset:4px}label{display:block;font-weight:600;margin:14px 0 6px}label.consent{font-weight:400;display:flex;align-items:flex-start;gap:10px}input[type=checkbox]{width:18px;height:18px;margin:4px 0;flex:none}select,textarea,button{font:inherit;color:inherit;max-width:100%;border:1px solid #afc3b7;border-radius:6px;padding:8px 12px;background:white}select,textarea{width:100%}textarea{display:block;min-height:84px;resize:vertical}button{cursor:pointer}button[type=submit]{background:#164932;color:white;border-color:#164932;font-weight:bold}button:hover{box-shadow:0 0 0 2px #94bea4}.pair{display:grid;grid-template-columns:2fr 3fr;gap:14px}small,output{color:#4b6659;font-size:14px;display:block}output{margin-top:12px;white-space:pre-wrap}#action{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}*:focus-visible{outline:3px solid #368063;outline-offset:2px}@media(max-width:550px){.pair{display:block}h1{font-size:24px}}@media print{#action,output{display:none}main{padding:0}textarea{min-height:100px}}
+</style><main><header><span>纸境 <i>Paperverse</i>　2.0</span><span>匿名试用 · 空白表</span></header>
+<h1>第 7 页印坏了，你会怎么补？</h1>
+<p>请用自己的方式试一次，再如实记录结果。没找到入口或没能完成，同样值得记录。</p>
+<div class="brief"><b>试用任务</b><p>在电脑上打开纸境，点「试用示例」，选择《花事》16 页。假设要印 3 本 A5 骑马钉小册子，无出血。先看试印 1 本需要多少张纸，再试着只导出第 7 页沾墨时需要补印的那张纸。</p><a href="https://linruiqi-create.github.io/AI_Book_Project/" target="_blank" rel="noopener noreferrer">打开纸境工作台 ↗</a>　也可以用免安装包中的「纸境.html」。</div>
+<form id="record" autocomplete="off"><div class="pair"><div><label for="role">你通常负责什么？</label><select id="role" required><option value="">请选择</option><option>打印店接单或印刷</option><option>学生送印</option><option>汇总小组材料</option><option>其他试用者</option></select></div>
+<div><label for="outcome">实际完成到哪一步？</label><select id="outcome" required><option value="">请选择</option><option>独立导出了补印 PDF</option><option>在提示下导出了补印 PDF</option><option>找到了印张，未能导出</option><option>只完成了试印核对</option><option>未能完成试印核对</option><option>未能打开工作台</option></select></div></div>
+<label for="result">你看到的结果或卡住的位置</label><textarea id="result" maxlength="600" required placeholder="例如：首份要几张纸，补印文件有几面；或说明找不到哪个入口。"></textarea>
+<label for="opinion">这次操作与你平时的做法有什么不同？</label><textarea id="opinion" maxlength="900" required placeholder="请写下实际感受。哪一步省事、容易误解，或希望怎么改？"></textarea>
+<label class="consent"><input id="consent" type="checkbox" required>我已亲自尝试以上任务，同意参赛团队将本条匿名记录用于比赛评审。</label>
+<small>请勿填写姓名、电话、学号或顾客资料。表单不上传、不自动保存。导出后请自行将文件交给参赛团队。</small>
+<div id="action"><button type="submit">导出本次记录（TXT）</button><button type="reset">清空</button></div><output id="notice" role="status"></output></form></main>
+<script>
+const el=id=>document.getElementById(id),form=el('record');
+form.addEventListener('reset',()=>{el('notice').textContent='';for(const k of ['result','opinion'])el(k).setCustomValidity('')});
+for(const k of ['result','opinion'])el(k).addEventListener('input',()=>el(k).setCustomValidity(''));
+form.addEventListener('submit',event=>{
+ event.preventDefault();
+ for(const k of ['result','opinion']){if(!el(k).value.trim()){el(k).setCustomValidity('请用自己的话写下试用情况。');el(k).reportValidity();return}}
+ const stamp=new Date(),lines=['纸境 Paperverse 2.0 · 匿名试用记录','记录导出时间（设备时间）：'+stamp.toLocaleString('zh-CN'),'任务：《花事》16 页，3 本 A5 骑马钉，无出血。核对首份用纸并尝试补印第 7 页所在印张。','角色：'+el('role').value,'完成情况（自述）：'+el('outcome').value,'实际结果或遇到的问题：'+el('result').value.trim(),'试用者原话：'+el('opinion').value.trim(),'试用者已勾选同意将本条匿名记录用于比赛评审。'];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));a.download='纸境-匿名试用-'+stamp.getTime()+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);el('notice').textContent='已请求下载。请核对下载的 TXT 文件，再自行交给参赛团队。';
+});
+</script></html>
